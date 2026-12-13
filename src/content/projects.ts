@@ -28,6 +28,6 @@ export const projects: Project[] = [
     name: 'hello.showers.dev',
     summary:
       'This site: a worked example for people learning to build with React, Supabase, Cloudflare and AI tools. The repo is built in small steps you can follow.',
-    links: [{ label: 'Source', url: 'https://github.com/andrewshowers/hello.showers.dev' }],
+    links: [{ label: 'Source', url: 'https://github.com/andrewshowers/hello-showers-dev' }],
   },
 ]

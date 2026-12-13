@@ -8,6 +8,6 @@ export const site = {
   links: {
     github: 'https://github.com/andrewshowers',
     blog: 'https://blog.showers.dev',
-    source: 'https://github.com/andrewshowers/hello.showers.dev',
+    source: 'https://github.com/andrewshowers/hello-showers-dev',
   },
 }
