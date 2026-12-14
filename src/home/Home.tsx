@@ -12,6 +12,7 @@ import { AnimatePresence, MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { site } from '../content/site'
+import { RackBoundary } from './RackBoundary'
 import { PHONE, useMediaQuery, usePrefersReducedMotion } from './hooks'
 import { Window } from './Window'
 import { findSection, sections } from './sections'
@@ -92,10 +93,13 @@ export function Home() {
 
           {/* No rack on phones: not drawn, and its file never downloaded. */}
           {effects && !isPhone && (
-            // Suspense shows nothing in the rack's place while its file loads.
-            <Suspense fallback={null}>
-              <RackScene activeId={active?.id} reducedMotion={reducedMotion} />
-            </Suspense>
+            // RackBoundary: if the rack fails, a note takes its place.
+            // Suspense: shows nothing in its place while its file loads.
+            <RackBoundary>
+              <Suspense fallback={null}>
+                <RackScene activeId={active?.id} reducedMotion={reducedMotion} />
+              </Suspense>
+            </RackBoundary>
           )}
         </main>
 
