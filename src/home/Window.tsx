@@ -1,7 +1,6 @@
-// PROTOTYPE (redesign, /lab route). A floating window you can drag by its
-// title bar and close with × or Esc. Every window has its own URL
-// (/lab/projects, /lab/projects/homelab), so the back button, refresh and
-// sharing a link all work.
+// A floating window you can drag by its title bar and close with × or Esc.
+// Every window has its own URL (/projects, /projects/homelab), so the back
+// button, refresh and sharing a link all work.
 //
 // Motion (motion.dev) animates it in and out, and handles the dragging.
 
@@ -33,7 +32,7 @@ const placement = {
     'top-[calc(12vh+4rem)] left-[min(calc(clamp(1rem,22vw,30rem)+28rem),calc(100vw-31rem))] z-20 w-[min(30rem,calc(100vw-2rem))]',
 }
 
-export function LabWindow({ title, path, onClose, bounds, place = 'main', childOpen, children }: Props) {
+export function Window({ title, path, onClose, bounds, place = 'main', childOpen, children }: Props) {
   const ref = useRef<HTMLElement>(null)
   // Lets the title bar, and only the title bar, start a drag.
   const dragControls = useDragControls()
@@ -41,7 +40,7 @@ export function LabWindow({ title, path, onClose, bounds, place = 'main', childO
   const isPhone = useMediaQuery(PHONE)
 
   // Move keyboard focus into the window when it opens, so Tab continues there.
-  // (Each window has its own `key` in Lab.tsx, so a different section or item
+  // (Each window has its own `key` in Home.tsx, so a different section or item
   // opens a fresh window: focus moves again and the drag starts from 0.)
   useEffect(() => {
     ref.current?.focus()
@@ -60,7 +59,7 @@ export function LabWindow({ title, path, onClose, bounds, place = 'main', childO
     dragControls.start(event)
   }
 
-  const titleId = `lab-window${path.replaceAll('/', '-')}`
+  const titleId = `window${path.replaceAll('/', '-')}`
   return (
     <motion.section
       ref={ref}
@@ -69,7 +68,7 @@ export function LabWindow({ title, path, onClose, bounds, place = 'main', childO
       tabIndex={-1}
       className={`fixed z-10 flex max-h-[76vh] flex-col border border-ink bg-panel shadow-[8px_8px_0_rgb(0_0_0/0.6)] outline-none max-md:inset-0 max-md:max-h-none max-md:w-auto max-md:shadow-none ${placement[place]}`}
       // Fade and rise in, fade and drop out. With reduced motion turned on,
-      // MotionConfig (in Lab.tsx) keeps the fade and skips the movement.
+      // MotionConfig (in Home.tsx) keeps the fade and skips the movement.
       initial={{ opacity: 0, y: 12, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 8, scale: 0.98 }}

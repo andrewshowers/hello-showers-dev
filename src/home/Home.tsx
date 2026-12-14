@@ -1,36 +1,36 @@
-// PROTOTYPE (redesign, /lab route). The "blend" home page: an ASCII server
-// rack you can click, floating windows for each section, and a plain index
-// underneath that works without any of the effects.
+// The home page, and the whole site: an ASCII server rack you can click,
+// floating windows for each section, and a plain index underneath that works
+// without any of the effects.
 //
-// URLs: /lab/<section> opens a section's window; /lab/<section>/<item> also
-// opens an item's window beside it (a project, say). One section at a time.
+// URLs: /<section> opens a section's window; /<section>/<item> also opens an
+// item's window beside it (a project, say). One section at a time.
 //
 // Keys: Esc closes the top window; with no window open, Esc turns the
 // effects (the 3D rack) off and on.
 
-import '@fontsource-variable/jetbrains-mono'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { site } from '../content/site'
 import { PHONE, useMediaQuery, usePrefersReducedMotion } from './hooks'
-import { LabWindow } from './LabWindow'
+import { Window } from './Window'
 import { findSection, sections } from './sections'
-import './lab.css'
 
 // The rack and three.js are big (most of the site's JavaScript). lazy() puts
 // them in a separate file that's only downloaded when the rack is shown, so
 // the text of the page appears first, and phones (no rack) never fetch it.
 const RackScene = lazy(() => import('./RackScene').then((m) => ({ default: m.RackScene })))
 
-// Where this page lives. Sections open at /lab/<id>.
-const base = '/lab'
-
-export function Lab() {
-  const { section: sectionId, item: itemId } = useParams()
+export function Home() {
+  // The parts of the URL: /<section>/<item>. "*" is set when the URL is
+  // longer than that (App.tsx's catch-all route).
+  const { section: sectionId, item: itemId, '*': extra } = useParams()
   const active = findSection(sectionId)
   const item = active?.items?.find((it) => it.id === itemId)
-  const sectionPath = `${base}/${sectionId}`
+  const sectionPath = `/${sectionId}`
+  // The URL names something that doesn't exist.
+  const lost = extra !== undefined || (sectionId && !active) || (itemId && !item)
+  const { pathname } = useLocation()
   // A full-screen box the windows can't be dragged out of.
   const screen = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
@@ -42,7 +42,7 @@ export function Lab() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       if (itemId) navigate(sectionPath)
-      else if (sectionId) navigate(base)
+      else if (sectionId) navigate('/')
       else setEffects((on) => !on)
     }
     window.addEventListener('keydown', onKey)
@@ -56,11 +56,13 @@ export function Lab() {
     // MotionConfig: with "reduce motion" turned on in the reader's system,
     // Motion keeps fades but skips movement, for every animation inside.
     <MotionConfig reducedMotion="user">
-      <div className="lab min-h-screen bg-paper font-mono text-sm/[1.55] text-ink">
-        <title>{top ? `${top.title} · Lab` : `Lab · ${site.name}`}</title>
+      <div className="min-h-screen bg-paper font-mono text-sm/[1.55] text-ink">
+        <title>
+          {lost ? `Not found · ${site.name}` : top ? `${top.title} · ${site.name}` : site.name}
+        </title>
 
         <header className="flex items-baseline gap-8 border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
-          <Link to={base} className="no-underline">
+          <Link to="/" className="no-underline">
             {site.name.toUpperCase()}
           </Link>
           <span className="text-dim">SOFTWARE ENGINEER</span>
@@ -92,14 +94,14 @@ export function Lab() {
           {effects && !isPhone && (
             // Suspense shows nothing in the rack's place while its file loads.
             <Suspense fallback={null}>
-              <RackScene base={base} activeId={active?.id} reducedMotion={reducedMotion} />
+              <RackScene activeId={active?.id} reducedMotion={reducedMotion} />
             </Suspense>
           )}
         </main>
 
         {/* The plain index: always here, the only navigation on phones. */}
-        <section className="p-6" aria-labelledby="lab-index-title">
-          <h2 id="lab-index-title" className="mb-3 text-[11px] tracking-[0.12em] text-dim">
+        <section className="p-6" aria-labelledby="index-title">
+          <h2 id="index-title" className="mb-3 text-[11px] tracking-[0.12em] text-dim">
             INDEX
           </h2>
           <ol className="border-t border-line">
@@ -107,7 +109,7 @@ export function Lab() {
               <li key={section.id}>
                 {/* "group" lets the spans inside react to the link's hover. */}
                 <Link
-                  to={`${base}/${section.id}`}
+                  to={`/${section.id}`}
                   aria-current={active?.id === section.id}
                   className="group grid grid-cols-[4rem_12rem_1fr] border-b border-line py-2 no-underline aria-[current=true]:bg-ink aria-[current=true]:text-paper max-md:grid-cols-[2.5rem_1fr]"
                 >
@@ -122,7 +124,7 @@ export function Lab() {
 
         <footer className="px-6 pt-4 pb-8 text-xs text-dim">
           <a href={site.links.blog}>blog</a> / <a href={site.links.github}>github</a> /{' '}
-          <Link to="/">old site</Link>
+          <a href={site.links.source}>source</a>
         </footer>
 
         <div ref={screen} className="pointer-events-none fixed inset-2" />
@@ -131,22 +133,22 @@ export function Lab() {
             removed. mode="wait": the old window leaves before the new one comes. */}
         <AnimatePresence mode="wait">
           {active && (
-            <LabWindow
+            <Window
               key={active.id}
               title={active.title}
               path={`/${active.id}`}
-              onClose={() => navigate(base)}
+              onClose={() => navigate('/')}
               bounds={screen}
               childOpen={Boolean(item)}
             >
               {active.body(sectionPath, item?.id)}
-            </LabWindow>
+            </Window>
           )}
         </AnimatePresence>
         {/* The section's item window, on top of and beside the section's. */}
         <AnimatePresence mode="wait">
           {active && item && (
-            <LabWindow
+            <Window
               key={`${active.id}/${item.id}`}
               title={item.title}
               path={`/${active.id}/${item.id}`}
@@ -155,19 +157,13 @@ export function Lab() {
               place="detail"
             >
               {item.body()}
-            </LabWindow>
+            </Window>
           )}
         </AnimatePresence>
 
-        {sectionId && !active && (
+        {lost && (
           <p role="status" className="fixed bottom-4 left-4 border border-ink bg-panel px-3 py-2">
-            No unit called "{sectionId}". <Link to={base}>Back to the rack</Link>.
-          </p>
-        )}
-        {active && itemId && !item && (
-          <p role="status" className="fixed bottom-4 left-4 border border-ink bg-panel px-3 py-2">
-            Nothing called "{itemId}" in {active.title}.{' '}
-            <Link to={sectionPath}>Back to {active.title}</Link>.
+            Nothing lives at {pathname}. <Link to="/">Back to the rack</Link>.
           </p>
         )}
       </div>

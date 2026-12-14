@@ -1,209 +1,81 @@
-/* The current site's styles. They sit in a cascade layer called "legacy"
-   so that the redesign's Tailwind classes (in later layers) always win over
-   them, whatever their specificity. On the current pages nothing else
-   applies, so they look exactly as before. */
-@layer legacy {
-/* Colors and sizes as variables, so the dark theme only has to swap values. */
-:root {
-  --bg: #fbfaf7;
-  --surface: #ffffff;
-  --text: #2b2a27;
-  --muted: #6b675f;
-  --border: #e4e0d8;
-  --accent: #2f6f4f;
-  --accent-hover: #24573e;
+/* The site's styles.
 
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+   Most styling is Tailwind classes written right on the elements (see
+   src/home). This file loads Tailwind, defines our colours and font, and
+   holds the few things classes can't express well. */
 
-  color-scheme: light dark;
-  font: 17px/1.6 var(--sans);
-  color: var(--text);
-  background: var(--bg);
+/* Tailwind: its reset ("preflight"), theme and utility classes. */
+@import 'tailwindcss';
+
+/* Our design tokens. Each one becomes classes: --color-ink gives text-ink,
+   bg-ink, border-ink and so on. Monochrome: ink on paper, dim for quiet
+   text, line for rules and borders, panel for windows. */
+@theme {
+  --color-ink: #e9e9e6;
+  --color-dim: #8a8a86;
+  --color-line: #3a3a38;
+  --color-paper: #0e0e0d;
+  --color-panel: #151514;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
 }
 
-/* Follows the reader's system setting. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161714;
-    --surface: #1e1f1b;
-    --text: #e8e6e1;
-    --muted: #a19d94;
-    --border: #33342f;
-    --accent: #7cc39a;
-    --accent-hover: #9ad6b2;
+@layer base {
+  html {
+    color-scheme: dark; /* dark scrollbars and form controls */
+    background: var(--color-paper);
+  }
+  a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
   }
 }
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
-
-/* One centred column, narrow enough to read comfortably. */
-#root {
-  max-width: 44rem;
-  margin: 0 auto;
-  padding: 0 1.25rem;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-main {
-  flex: 1;
-  padding: 1rem 0 3rem;
-}
-
-h1,
-h2,
-h3 {
-  line-height: 1.25;
-}
-
-h1 {
-  font-size: 2rem;
-  margin: 1.5rem 0 1rem;
-}
-
-h2 {
-  font-size: 1.3rem;
-  margin: 2rem 0 0.5rem;
-}
-
-h3 {
-  font-size: 1.1rem;
-  margin: 0 0 0.25rem;
-}
-
-a {
-  color: var(--accent);
-  text-underline-offset: 0.15em;
-}
-
-a:hover {
-  color: var(--accent-hover);
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Header and navigation */
-.site-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  padding: 1.5rem 0 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.site-header a {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.site-name {
-  font-weight: 700;
-  font-size: 1.1rem;
-}
-
-.site-header nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-}
-
-.site-header nav a {
-  color: var(--muted);
-}
-
-.site-header nav a:hover,
-.site-header nav a.active {
-  color: var(--text);
-}
-
-.site-header nav a.active {
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.4em;
-}
-
-/* Home page intro */
-.intro h1 {
-  font-size: 2.4rem;
-  margin-top: 2.5rem;
-}
-
-.lead {
-  font-size: 1.2rem;
-  color: var(--muted);
-}
-
-/* Cards: projects, posts */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1.1rem 1.25rem;
-  margin: 1rem 0;
-}
-
-.card h2 {
-  margin-top: 0;
-}
-
-.card p {
-  margin: 0.4rem 0 0;
-}
-
-.meta {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-}
-
-/* Setup page: name on the left, note on the right (stacked on phones). */
-.setup div {
-  display: grid;
-  grid-template-columns: 12rem 1fr;
-  gap: 1rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.setup dt {
-  font-weight: 600;
-}
-
-.setup dd {
-  margin: 0;
-  color: var(--muted);
-}
-
-@media (max-width: 34rem) {
-  .setup div {
-    grid-template-columns: 1fr;
-    gap: 0.1rem;
+@layer components {
+  /* Corner brackets around the unit under the mouse: eight short lines drawn
+     as background gradients, two at each corner. */
+  .rack-focus {
+    --c: var(--color-ink);
+    --l: 12px;
+    background:
+      linear-gradient(var(--c), var(--c)) top left / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) top left / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) top right / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) top right / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) bottom left / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) bottom left / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) bottom right / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) bottom right / 1px var(--l);
+    background-repeat: no-repeat;
   }
-}
 
-.site-footer {
-  padding: 1.5rem 0 2rem;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 0.9rem;
-}
+  /* Plain text inside a window (the About section is written as ordinary
+     HTML), styled by tag so it doesn't need classes on every element. */
+  .window-content h2 {
+    margin: 1.25rem 0 0.4rem;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-dim);
+  }
+  .window-content h2:first-child {
+    margin-top: 0;
+  }
+  .window-content p {
+    margin-bottom: 0.6rem;
+  }
+  .window-content ul:not([class]) {
+    list-style: square;
+    padding-left: 1.25rem;
+  }
 }

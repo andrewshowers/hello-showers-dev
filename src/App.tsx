@@ -1,29 +1,15 @@
 import { Route, Routes } from 'react-router'
-import { Layout } from './components/Layout'
-import { Lab } from './lab/Lab'
-import { About } from './pages/About'
-import { Home } from './pages/Home'
-import { NotFound } from './pages/NotFound'
-import { Projects } from './pages/Projects'
-import { Setup } from './pages/Setup'
-import { Writing } from './pages/Writing'
+import { Home } from './home/Home'
 
-// Which page to show for which URL. Every route is inside <Layout>, so every
-// page gets the same header and footer.
+// Which page to show for which URL. There's one page, Home: the rack. A
+// section's window opens on top of it at /<section> (/about, /projects), and
+// an item's window at /<section>/<item> (/projects/homelab).
 export default function App() {
   return (
     <Routes>
-      {/* PROTOTYPE: the redesign, on its own route with its own look. */}
-      <Route path="lab/:section?/:item?" element={<Lab />} />
-      <Route element={<Layout />}>
-        <Route index element={<Home />} />
-        <Route path="about" element={<About />} />
-        <Route path="projects" element={<Projects />} />
-        <Route path="writing" element={<Writing />} />
-        <Route path="setup" element={<Setup />} />
-        {/* "*" matches anything not listed above. */}
-        <Route path="*" element={<NotFound />} />
-      </Route>
+      <Route path="/:section?/:item?" element={<Home />} />
+      {/* "*" matches anything longer; Home says nothing lives there. */}
+      <Route path="*" element={<Home />} />
     </Routes>
   )
 }

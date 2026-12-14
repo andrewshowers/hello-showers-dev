@@ -1,4 +1,4 @@
-// PROTOTYPE (redesign, /lab route). The 3D model of the rack: frame, units
+// The 3D model of the rack: frame, units
 // and their details, built from boxes. RackScene.tsx draws it as ASCII.
 
 import * as THREE from 'three'

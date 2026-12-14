@@ -1,4 +1,4 @@
-// PROTOTYPE (redesign, /lab route). A 3D server rack drawn as ASCII art by
+// A 3D server rack drawn as ASCII art by
 // our own shader on the GPU.
 //
 // Why a shader: the simple way (three's AsciiEffect) only knows brightness,
@@ -45,12 +45,11 @@ const INK = new THREE.Color(0xe9e9e6)
 const PAPER = new THREE.Color(0x0e0e0d)
 
 type Props = {
-  base: string // the page's path, e.g. /lab: section links go under it
   activeId?: string
   reducedMotion: boolean
 }
 
-export function RackScene({ base, activeId, reducedMotion }: Props) {
+export function RackScene({ activeId, reducedMotion }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const labelRefs = useRef(new Map<string, HTMLAnchorElement>())
   const focusRef = useRef<HTMLDivElement>(null)
@@ -427,7 +426,7 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
     const onClick = (event: MouseEvent) => {
       if ((event.target as Element).closest('.rack-label')) return // the link handles it
       const id = pick()
-      if (id) navigate(`${base}/${id}`)
+      if (id) navigate(`/${id}`)
     }
     container.addEventListener('pointermove', onMove)
     container.addEventListener('pointerleave', onLeave)
@@ -596,7 +595,7 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
       renderer.forceContextLoss()
       renderer.domElement.remove()
     }
-  }, [navigate, base, reducedMotion, generation])
+  }, [navigate, reducedMotion, generation])
 
   return (
     <div ref={containerRef} className="relative overflow-hidden border-l border-line select-none max-md:hidden">
@@ -606,7 +605,7 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
         {sections.map((section) => (
           <Link
             key={section.id}
-            to={`${base}/${section.id}`}
+            to={`/${section.id}`}
             // "rack-label" is only a marker the mouse code looks for; data-on
             // is set by the animation loop when the unit is lit.
             className="rack-label pointer-events-auto absolute top-0 left-0 bg-paper px-1.5 text-[11px] tracking-[0.1em] whitespace-nowrap text-dim no-underline data-[on=true]:bg-ink data-[on=true]:text-paper"

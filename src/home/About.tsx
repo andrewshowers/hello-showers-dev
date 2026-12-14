@@ -1,12 +1,11 @@
 import { site } from '../content/site'
 import { values } from '../content/values'
 
+// The About window's content. Plain HTML, styled by tag in index.css
+// (.window-content); the window's title bar is its heading.
 export function About() {
   return (
     <>
-      <title>{`About · ${site.name}`}</title>
-      <h1>About</h1>
-
       <h2>What I care about</h2>
       {values.map((value) => (
         <p key={value.title}>

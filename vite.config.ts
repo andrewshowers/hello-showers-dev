@@ -9,4 +9,10 @@ export default defineConfig({
   // so what you test locally matches what gets deployed.
   // tailwindcss() turns the Tailwind classes we use into CSS.
   plugins: [react(), tailwindcss(), cloudflare()],
+  build: {
+    // Vite warns about files over 500 kB. The rack's file (three.js) is about
+    // 550 kB on purpose: it loads on its own, after the page, and not on
+    // phones. Warn only above that, so a new big file still gets noticed.
+    chunkSizeWarningLimit: 600,
+  },
 })

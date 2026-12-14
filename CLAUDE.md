@@ -34,3 +34,10 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
 Tags: `01-scaffold`, `02-pages`. Next: finish 3 (custom domain
 `hello.showers.dev`, README), the redesign, 4 Supabase sign-in and the
 guestbook, 5 Row Level Security, 6 likes and comments, 7 polish.
+
+The redesign (in progress, not yet pushed) is one page, `src/home`: the
+ASCII rack (`RackScene.tsx`, a three.js scene drawn by a custom shader) with
+a window per section at `/<section>` and per item at `/<section>/<item>`.
+Content stays in `src/content`. Tailwind v4 (`src/index.css`), Motion,
+JetBrains Mono. Respect reduced motion, keep it keyboard accessible, and
+keep the plain index working with effects off and on phones.

@@ -1,4 +1,4 @@
-// PROTOTYPE (redesign, /lab route). Small hooks shared by the lab's components.
+// Small hooks shared by the home page's components.
 
 import { useEffect, useState } from 'react'
 

@@ -1,14 +1,14 @@
-// PROTOTYPE (redesign, /lab route). The sections that open as floating
-// windows. Each one has its own URL (/lab/<id>), a place in the rack, and the
+// The sections that open as floating windows. Each one has its own URL
+// (/<id>), a place in the rack, and the
 // content shown inside its window. Content still comes from src/content, so
 // nothing is written twice.
 //
 // A section can also have items, each with its own window and URL
-// (/lab/projects/homelab). An item's window opens beside its section's.
+// (/projects/homelab). An item's window opens beside its section's.
 
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { About } from '../pages/About'
+import { About } from './About'
 import { posts } from '../content/posts'
 import { projects } from '../content/projects'
 import { setup } from '../content/setup'
