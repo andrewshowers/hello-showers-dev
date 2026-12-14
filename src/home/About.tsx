@@ -7,11 +7,17 @@ export function About() {
   return (
     <>
       <h3>What I care about</h3>
-      {values.map((value) => (
-        <p key={value.title}>
-          <strong>{value.title}.</strong> {value.text}
-        </p>
-      ))}
+      <ol className="border-t border-line">
+        {values.map((value, i) => (
+          <li key={value.title} className="border-b border-line py-4">
+            <h4 className="mb-1 font-medium">
+              <span aria-hidden="true" className="mr-3 text-xs text-dim">{String(i + 1).padStart(2, '0')}</span>
+              {value.title}
+            </h4>
+            <p className="mb-0! leading-relaxed text-[#bcbcb9]">{value.text}</p>
+          </li>
+        ))}
+      </ol>
 
       <h3>Teaching</h3>
       <p>

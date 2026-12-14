@@ -78,7 +78,7 @@ export default function Guestbook() {
   return (
     <div className="space-y-5">
       <p>
-        Say hi. Sign in with GitHub or your email to leave one message; you can edit or delete it
+        Say hi. Sign in with GitHub or your email to leave one message. You can edit or delete it
         later. Your email is never shown.
       </p>
 
@@ -102,18 +102,21 @@ export default function Guestbook() {
 
       <section aria-labelledby="guestbook-entries">
         <h3 id="guestbook-entries">
-          Entries{entries ? ` (${entries.length})` : ''}
+          Visitor log{entries ? ` (${entries.length})` : ''}
         </h3>
         {entries === undefined ? (
-          <p className="text-dim">Loading…</p>
+          // If loading failed, offer to try again instead of "Loading…" forever.
+          error ? (
+            <button className={button} onClick={() => { setError(''); void load() }}>Retry loading entries</button>
+          ) : <p role="status" className="text-dim">Loading entries…</p>
         ) : entries.length === 0 ? (
           <p className="text-dim">Nobody yet. Be the first.</p>
         ) : (
           <ul className="border-t border-line">
             {entries.map((entry) => (
-              <li key={entry.id} className="border-b border-line py-2">
-                <p className="mb-0! flex justify-between gap-4">
-                  <span>{entry.name}</span>
+              <li key={entry.id} className="border-b border-line py-4 wrap-anywhere">
+                <p className="flex flex-wrap justify-between gap-2 text-xs">
+                  <span className="font-medium"><span aria-hidden="true" className="text-dim">&gt; </span>{entry.name}</span>
                   <span className="text-dim">
                     {/* The date only, as YYYY-MM-DD. */}
                     {entry.created_at.slice(0, 10)}
@@ -121,7 +124,7 @@ export default function Guestbook() {
                   </span>
                 </p>
                 {/* React shows this as plain text, so HTML in a message can't run. */}
-                <p className="mb-0! whitespace-pre-line text-dim">{entry.message}</p>
+                <p className="mb-0! whitespace-pre-line border-l border-line pl-3">{entry.message}</p>
               </li>
             ))}
           </ul>

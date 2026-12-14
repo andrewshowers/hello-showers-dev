@@ -9,16 +9,14 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { About } from './About'
+import { site } from '../content/site'
 import { posts } from '../content/posts'
 import { projects } from '../content/projects'
 import { setup } from '../content/setup'
 import { LazyGuestbook } from './LazyGuestbook'
 
 // Tailwind classes shared by the lists inside the windows.
-const heading = 'mb-3 text-[11px] tracking-[0.12em] text-dim uppercase'
 const list = 'border-t border-line'
-const row = 'grid grid-cols-[auto_1fr] gap-x-4 border-b border-line py-2'
-const note = 'col-span-full text-dim'
 
 export type Section = {
   id: string
@@ -60,15 +58,15 @@ export const sections: Section[] = [
       <div className="space-y-5">
         {setup.map((group) => (
           <section key={group.heading}>
-            <h3 className={heading}>{group.heading}</h3>
-            <ul className={list}>
+            <h3>[ {group.heading} ]</h3>
+            <dl className={list}>
               {group.items.map((item) => (
-                <li key={item.name} className={row}>
-                  <span>{item.name}</span>
-                  <span className={note}>{item.note}</span>
-                </li>
+                <div key={item.name} className="grid gap-1 border-b border-line py-3 sm:grid-cols-[32%_1fr] sm:gap-4">
+                  <dt className="font-medium">{item.name}</dt>
+                  <dd className="text-dim">{item.note}</dd>
+                </div>
               ))}
-            </ul>
+            </dl>
           </section>
         ))}
       </div>
@@ -83,24 +81,21 @@ export const sections: Section[] = [
     // The list: one line per project. Each opens its own window.
     body: (here, openItem) => (
       <ul className={list}>
-        {projects.map((project, i) => (
+        {projects.map((project) => (
           <li key={project.id}>
-            {/* "group": the dim text brightens when the link is hovered. */}
             <Link
               to={`${here}/${project.id}`}
               aria-current={openItem === project.id}
-              className={`${row} group no-underline aria-[current=true]:bg-ink aria-[current=true]:text-paper`}
+              className="group flex items-center gap-4 border-b border-line px-2 py-4 no-underline aria-[current=true]:bg-ink aria-[current=true]:text-paper"
             >
-              <span className="text-dim group-hover:text-inherit group-aria-[current=true]:text-inherit">
-                {String(i + 1).padStart(2, '0')}
+              <span aria-hidden="true" className="whitespace-pre text-[11px]/[1.1]">{project.art}</span>
+              <span className="min-w-0 grow">
+                <span className="block wrap-anywhere font-medium">{project.name}</span>
+                <span className="text-xs text-dim group-hover:text-inherit group-aria-[current=true]:text-inherit">
+                  {project.stack}
+                </span>
               </span>
-              <span>
-                {project.name} <span aria-hidden="true">-&gt;</span>
-              </span>
-              {/* Just the first sentence here; the project's window has it all. */}
-              <span className={`${note} group-hover:text-inherit group-aria-[current=true]:text-inherit`}>
-                {project.summary.split('. ')[0]}.
-              </span>
+              <span aria-hidden="true">→</span>
             </Link>
           </li>
         ))}
@@ -112,6 +107,13 @@ export const sections: Section[] = [
       title: project.name,
       body: () => (
         <>
+          <div className="mb-4 flex items-center gap-4 border-b border-line pb-4">
+            <span aria-hidden="true" className="whitespace-pre text-xs/none">{project.art}</span>
+            <div className="text-xs">
+              <span className="block uppercase tracking-widest">{project.status}</span>
+              <span className="text-dim">{project.stack}</span>
+            </div>
+          </div>
           <p>{project.summary}</p>
           {project.links && (
             <>
@@ -136,17 +138,21 @@ export const sections: Section[] = [
     kind: 'storage',
     height: 2,
     body: () => (
-      <ul className={list}>
-        {[...posts].reverse().map((post) => (
-          <li key={post.url} className={row}>
-            <span className="text-dim">{post.date}</span>
-            <span>
-              <a href={post.url}>{post.title}</a>
-            </span>
-            <span className={note}>{post.description}</span>
-          </li>
-        ))}
-      </ul>
+      <>
+        <h3>From <a href={site.links.blog}>blog.showers.dev</a></h3>
+        <ol className={list}>
+          {[...posts].reverse().map((post) => (
+            <li key={post.url} className="border-b border-line py-4">
+              <div className="mb-2 flex justify-between text-xs text-dim">
+                <time dateTime={post.date}>{post.date}</time>
+                <span>~{post.minutes} min read</span>
+              </div>
+              <a href={post.url} className="text-base font-medium">{post.title} ↗</a>
+              <p className="mt-2 text-dim">{post.description}</p>
+            </li>
+          ))}
+        </ol>
+      </>
     ),
   },
   {
