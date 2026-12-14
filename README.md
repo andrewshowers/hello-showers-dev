@@ -26,7 +26,7 @@ make the decisions yourself.
 | Frontend | [React](https://react.dev) + [Vite](https://vite.dev) + [TypeScript](https://www.typescriptlang.org) | The pages you see, and the tooling that builds them |
 | Styling | [Tailwind CSS](https://tailwindcss.com) + [Motion](https://motion.dev) | Classes for the look; animation for the windows |
 | 3D | [three.js](https://threejs.org) | The server rack on the home page, drawn as ASCII by a custom shader |
-| Backend | [Supabase](https://supabase.com) | Database (Postgres) and sign-in, for the guestbook |
+| Backend | [Supabase](https://supabase.com) | Postgres and sign-in for the guestbook, likes and comments |
 | Hosting | [Cloudflare Workers](https://developers.cloudflare.com/workers/) | Serves the site worldwide; redeploys on every push to GitHub |
 
 ## Run it on your computer
@@ -179,7 +179,7 @@ It's the same idea as the guestbook, with a few new rules worth reading in
   a second like from the same person. You can see your own likes (so the
   button knows to say "Liked"), but nobody else's. Everyone sees the totals
   through a small function, `like_counts()`, that runs with extra rights so
-  it can count rows you can't see, and only ever returns numbers. Supabase's
+  it can count rows you can't see, and returns item IDs and counts. Supabase's
   security checks flag that function, and that's fine: it's on purpose, and
   the warning says as much ("if that is not intentional").
 - **Comments go on posts only.** That's a rule in the database, not just a
@@ -187,8 +187,27 @@ It's the same idea as the guestbook, with a few new rules worth reading in
 - **Comments show up straight away.** Like the guestbook, there's no approval
   queue. If something nasty shows up, I delete it in the dashboard.
 
-All of it is covered by tests in `supabase/tests/`, 42 of them now, run
-before every deploy.
+Before each deploy, 42 [pgTAP tests](supabase/tests/) check the database
+rules for the guestbook, likes and comments. A [separate check](scripts/check-items.mjs)
+compares the IDs and kinds of posts and projects with the local database.
+Neither check opens a browser. I still try signing in from a project and a
+post to make sure I land back in the right window.
+
+### Adding a post or project
+
+1. Add the entry to [posts.ts](src/content/posts.ts) or
+   [projects.ts](src/content/projects.ts). Pick an ID you can keep. It's part
+   of the URL and connects the item to its likes and comments.
+2. Run `npx supabase migration new add_item`. In the new SQL file, insert
+   the matching row. For a post with the ID `my-post`, write
+   `insert into public.items (id, kind) values ('writing/my-post', 'post');`.
+   For a project, use `'projects/my-project'` and `'project'`.
+3. If the local database is running, apply the migration with
+   `npx supabase migration up --local`. Run `npm run test:db`. Starting a
+   fresh database applies the migrations automatically.
+4. Apply the migration to the hosted database before pushing the site.
+   The deploy workflow runs tests on a separate database and leaves the
+   hosted one alone.
 
 ## Milestones
 
