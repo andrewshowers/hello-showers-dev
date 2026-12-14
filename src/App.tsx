@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
+import { Lab } from './lab/Lab'
 import { About } from './pages/About'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
@@ -12,6 +13,8 @@ import { Writing } from './pages/Writing'
 export default function App() {
   return (
     <Routes>
+      {/* PROTOTYPE: the redesign, on its own route with its own look. */}
+      <Route path="lab/:section?" element={<Lab />} />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="about" element={<About />} />
