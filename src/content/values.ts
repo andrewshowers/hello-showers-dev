@@ -20,6 +20,6 @@ export const values: Value[] = [
   },
   {
     title: 'A healthy dose of paranoia',
-    text: "Nothing is ever fully secure, so I build like someone's going to try anyway. Most of what I know about security, I learned by running (and breaking) my own homelab.",
+    text: "It's not paranoia if they really are scanning your ports (they are). Most of what I know about security, I learned by running (and breaking) my own homelab.",
   },
 ]
