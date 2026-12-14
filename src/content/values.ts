@@ -8,7 +8,7 @@ export type Value = {
 export const values: Value[] = [
   {
     title: 'Stay curious',
-    text: "I never want to stop asking why. Curiosity turns problems into puzzles and setbacks into lessons. It's also how I ended up with a server rack at home.",
+    text: 'Most of my projects start with "I wonder if I could…" and end a few weekends (and a few rabbit holes) later. It\'s also how I ended up with a server rack at home.',
   },
   {
     title: 'Make the right thing easy',
@@ -16,7 +16,7 @@ export const values: Value[] = [
   },
   {
     title: 'Use AI well',
-    text: 'AI is kind of a big deal. I use it a lot (this site included), and I want to use it well without losing the spark that makes my projects uniquely mine.',
+    text: 'News flash: AI is kind of a big deal. I use it a lot (this site included), and I want to use it well without losing the spark that makes my projects uniquely mine.',
   },
   {
     title: 'A healthy dose of paranoia',
