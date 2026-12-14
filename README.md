@@ -1,11 +1,13 @@
 # hello.showers.dev
 
 This is my personal site, and also a worked example for anyone learning to
-build real projects with modern web tools and AI. I'm building it in small
-milestones, each one tagged, so you can check out any step and see exactly
-how it grew (mistakes and all).
+build real projects with modern web tools and AI. I tag each milestone as
+I finish it, so you can check out any step and see how the site grew
+(mistakes and all).
 
 It lives at **https://hello.showers.dev**. Click a unit in the rack.
+
+Want to follow along from the first milestone? [Build it with me](#build-it-with-me).
 
 ## Why it exists
 
@@ -15,9 +17,13 @@ right before the parts that get messy: deploying, domains, sign-in, and
 keeping strangers out of your database. This repo is my answer: a real site,
 built in the open, one step at a time.
 
-I build with AI tools (Claude Code, mostly), and I'm not hiding that. The
-point is to use them well: understand what they write, check it, and still
-make the decisions yourself.
+I've built this site with a notable amount of help from AI (Claude Code +
+Codex). Part of what I want to show with this project is how you can use
+these tools to build something that otherwise might feel daunting.
+
+I also think it's important to make an effort to understand what the hell
+you're building, so if you're here to learn, I encourage you not to one-shot
+your website.
 
 ## The stack
 
@@ -26,8 +32,8 @@ make the decisions yourself.
 | Frontend | [React](https://react.dev) + [Vite](https://vite.dev) + [TypeScript](https://www.typescriptlang.org) | The pages you see, and the tooling that builds them |
 | Styling | [Tailwind CSS](https://tailwindcss.com) + [Motion](https://motion.dev) | Classes for the look; animation for the windows |
 | 3D | [three.js](https://threejs.org) | The server rack on the home page, drawn as ASCII by a custom shader |
-| Backend | [Supabase](https://supabase.com) | Postgres and sign-in for the guestbook, likes and comments |
-| Hosting | [Cloudflare Workers](https://developers.cloudflare.com/workers/) | Serves the site worldwide; redeploys on every push to GitHub |
+| Backend | [Supabase](https://supabase.com) | Postgres and sign-in for the guestbook, likes, and comments |
+| Hosting | [Cloudflare Workers](https://developers.cloudflare.com/workers/) | Serves the site worldwide; redeploys on every push to `main` |
 
 ## Run it on your computer
 
@@ -35,11 +41,24 @@ You need [Node.js](https://nodejs.org) 24 (the version is in `.nvmrc`; with
 [nvm](https://github.com/nvm-sh/nvm), run `nvm use`).
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
 Then open the address it prints (usually http://localhost:5173).
+
+**If you sign the guestbook on localhost, I'll see it.** The address in
+[`src/lib/supabase.ts`](src/lib/supabase.ts) points straight at my live
+database. If you want to play around with posting and deleting messages,
+the browser tests give you a fake visitor and empty tables for each test.
+
+Install Chromium once, then run the tests. On Linux, `--with-deps` can
+ask for your sudo password to install system packages.
+
+```sh
+npx playwright install --with-deps chromium --only-shell
+npm run test:browser
+```
 
 | Command | What it does |
 | --- | --- |
@@ -47,16 +66,21 @@ Then open the address it prints (usually http://localhost:5173).
 | `npm run build` | Type-checks and builds the site for deployment |
 | `npm run lint` | Checks the code for common mistakes |
 | `npm run deploy` | Deploys to Cloudflare from your computer (normally GitHub does this) |
+| `npm run test:browser` | Opens the site in Chromium and checks navigation, accessibility, the guestbook, likes, and comments |
 | `npm run test:db` | Tests the database rules in a throwaway copy of the database (needs [Docker](https://docs.docker.com/get-docker/)) |
-| `npm run db:stop` | Stops that throwaway database when you're done |
+| `npm run db:stop` | Stops the local database and keeps its data for next time |
 
 ## How it gets online
 
-I never deploy by hand. Every push to `main` runs
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which installs
-the packages, refuses to go any further if there are type or lint errors or
-the database tests fail, and then runs `npx cf deploy`. That builds the site and uploads it to Cloudflare
-as a Worker named `hello-showers-dev`.
+A pull request runs [the checks](.github/workflows/checks.yml). GitHub
+installs the packages, checks types and lint, builds the site, runs the
+database tests, and opens the site in Chromium. The browser tests use a
+[stand-in for Supabase](tests/database.js) so they can even try things
+like losing the connection halfway through a visit.
+
+A push to `main` runs [the deploy workflow](.github/workflows/deploy.yml).
+It calls those same checks first. Once they pass, a separate job runs
+`npx cf deploy` to build and upload the Worker named `hello-showers-dev`.
 
 How the Worker runs is set in [`cloudflare.config.ts`](cloudflare.config.ts).
 The one setting worth knowing: unknown paths like `/projects/homelab` get
@@ -73,9 +97,13 @@ and variables → Actions:
 
 ### The custom domain
 
-A new Worker lives at `https://<name>.<your-account>.workers.dev`, which works
-but isn't much of an address. To use your own, the domain has to be on
-Cloudflare first (its DNS managed there). Then, in the Cloudflare dashboard:
+Cloudflare gives you an address that looks something like
+`https://<name>.<your-account>.workers.dev`. There's nothing wrong with
+using that, but I already own a domain and I'd like to get my money's worth
+out of it.
+
+To use your own domain, Cloudflare needs to manage its DNS. In the
+Cloudflare dashboard, follow these steps.
 
 1. Workers & Pages → your Worker → the **Domains** tab.
 2. **Add Domain**, type the subdomain (here `hello`, on `showers.dev`),
@@ -99,49 +127,61 @@ cache.
 ## The guestbook (and keeping strangers honest)
 
 The guestbook is the first part of the site that strangers can write to,
-which is exactly where things get interesting. Visitors sign in through
-[Supabase](https://supabase.com), with GitHub or with their email, then leave
-one message they can edit or delete later.
+which is where things get interesting. Visitors sign in through
+[Supabase](https://supabase.com) with either GitHub or their email, and then
+leave one message they can edit or delete later.
 
-Email sign-in has no passwords. Supabase emails a 6-digit code and a link,
-and either one signs you in. Supabase's built-in email is only meant for
-testing, so the real emails go out through [Resend](https://resend.com) from
-`noreply@hello.showers.dev`. Setting that up was all dashboard work, no code:
-add the domain in Resend, put its DNS records in Cloudflare (Resend can add
-them for you through Cloudflare, no copying by hand), make a send-only API
-key, and paste it into Supabase's SMTP settings. The key lives in Supabase,
-never in this repo. If you sign in by email with the same address as your
-GitHub account, Supabase treats you as the same person, so you still get one
-entry.
+Email sign-in has no passwords. I don't want that password you use for
+every. single. website.
+
+Supabase emails a 6-digit code and a link, and either one of them will sign
+you in. Supabase's built-in email is only meant for testing, so the real
+emails go out through [Resend](https://resend.com) from
+`noreply@hello.showers.dev`.
+
+Setting that up was all dashboard work with no coding needed. Add the
+domain in Resend, put its DNS records in Cloudflare (Resend can do that for
+you, no copying by hand), make a send-only API key, and paste it into
+Supabase's SMTP settings. The key lives in Supabase and never in this repo.
+
+If you sign in by email with the same address as your GitHub account,
+Supabase treats you as the same person, so you still get one entry (nice
+little bonus feature I found while testing lol).
 
 The browser talks to the database directly, using the keys in
 [`src/lib/supabase.ts`](src/lib/supabase.ts). Those keys are public on
-purpose (every visitor gets them), so they can't be what keeps the data safe.
-That job belongs to **Row Level Security**: rules inside the database that
-check every single read and write. Anyone can read entries; a signed-in
-visitor can only add, change, or delete their own; nobody can post as
+purpose (every visitor gets them), so they can't be what keeps the data
+safe.
+
+That job belongs to **Row Level Security**. The rules live in the database
+and check every single read and write. Anyone can read entries. A signed-in
+visitor can only add, change, or delete their own, and nobody can post as
 someone else or backdate an entry.
 
-- [`supabase/migrations/`](supabase/migrations/): the SQL that builds the
+- [`supabase/migrations/`](supabase/migrations/): this is the SQL that builds the
   table and its rules, oldest first. Each file is commented.
-- [`supabase/tests/`](supabase/tests/): tests that pretend to be different
+- [`supabase/tests/`](supabase/tests/): these are tests that pretend to be different
   visitors and try to break the rules.
 
-The page only decides which buttons to show. If it showed the wrong ones,
-the database would still say no. That's the whole idea.
+The page is only in charge of deciding which buttons to show. If it were to
+show the wrong ones, the database would still say no. Basic security for ya!
 
 ### Testing the rules
 
 Rules you can't see are rules you can quietly break. A policy with a typo
-doesn't throw an error; it just lets the wrong person edit the wrong row, and
-everything looks fine until it isn't. So the rules have tests, and the tests
-run before every deploy.
+might never throw an error. It just lets the wrong person edit the wrong
+row, and everything looks fine until it isn't. This is why the rules have
+tests, and the tests run before every deploy.
+
+The tests also arguably serve as documentation, mainly for AI if we're being
+honest.
 
 The tests use [pgTAP](https://pgtap.org), a testing library for Postgres.
 Each test is one line of SQL that passes or fails, like "A cannot post as B"
 or "a message over 280 characters is refused". `npm run test:db` uses the
-Supabase CLI to start a throwaway Postgres in Docker, builds it from the
-files in `supabase/migrations/`, and runs everything in `supabase/tests/`.
+Supabase CLI to start Postgres in Docker and runs everything in
+`supabase/tests/`. On the first run, the CLI builds the database from
+`supabase/migrations/`. On later runs it can reuse the local database.
 GitHub Actions does the same thing before deploying, and a failing test stops
 the deploy. The tests never connect to the real database, so there are no
 secrets involved.
@@ -153,20 +193,20 @@ Two things this caught or proved while I set it up:
   else. If I'd ever had to rebuild the project from this repo, that's when I
   would have found out. It now checks the function is there first.
 - **The tests can fail.** I loosened one rule on purpose (anyone can edit any
-  entry) and the "A could not edit or delete B's entry" test went red. A test
-  that never fails isn't telling you anything.
-
-Supabase's own security checks (Advisors in the dashboard) are worth a look
-too. The only thing they flag here is "leaked password protection", which is
-a paid-plan feature and only matters if you offer passwords. This site
-doesn't.
+  entry) and the "A could not edit or delete B's entry" test went red.
+  If I can intentionally break something and the test still passes, I might
+  as well not have the test.
 
 ## Likes and comments
 
-Projects and posts can be liked, and posts can be commented on. The posts
-themselves stay on the blog, which is static and runs no JavaScript, and I
-wanted to keep it that way. So each post gets a window here instead, at
-`/writing/<post>`, with a link to read it, a like button, and comments.
+I wanted to add a feature that let users like projects and posts, as well as
+comment on posts. The posts themselves stay on the blog, which is static and
+runs no JavaScript, and for now I want to keep it that way.
+
+Each post gets a window here instead, at `/writing/<post>`, with a link to
+read it, a like button, and comments. This is kind of an awkward compromise,
+but I'm still deciding what role both of these sites play, so this will have
+to do for now.
 
 It's the same idea as the guestbook, with a few new rules worth reading in
 [the migration](supabase/migrations/20261214205701_likes_and_comments.sql):
@@ -174,24 +214,31 @@ It's the same idea as the guestbook, with a few new rules worth reading in
 - **You can only like things that exist.** An `items` table lists every
   project and post, and likes and comments must point at one of them. A new
   post needs a row there too (a one-line migration; `src/content/posts.ts`
-  says how).
-- **One like each, and who liked what stays private.** The database refuses
+  says how). I know this sounds stupid, but you don't want to allow
+  comments without a post.
+- **One like each + likes stay private.** The database refuses
   a second like from the same person. You can see your own likes (so the
   button knows to say "Liked"), but nobody else's. Everyone sees the totals
   through a small function, `like_counts()`, that runs with extra rights so
-  it can count rows you can't see, and returns item IDs and counts. Supabase's
-  security checks flag that function, and that's fine: it's on purpose, and
-  the warning says as much ("if that is not intentional").
-- **Comments go on posts only.** That's a rule in the database, not just a
-  missing button on the project windows.
+  it can count rows you can't see and returns just the item IDs and counts.
+  Supabase's security checks (Advisors in the dashboard) flag that function,
+  and that's fine. It's on purpose, and the warning says as much ("if that
+  is not intentional").
+- **Comments go on posts only.** Even if I added a comment button to a
+  project window, the database would still say no.
 - **Comments show up straight away.** Like the guestbook, there's no approval
-  queue. If something nasty shows up, I delete it in the dashboard.
+  queue. If something nasty shows up, I'll probably never see it, but if
+  I do, I'll cry, get upset, and then delete it.
 
 Before each deploy, 42 [pgTAP tests](supabase/tests/) check the database
-rules for the guestbook, likes and comments. A [separate check](scripts/check-items.mjs)
-compares the IDs and kinds of posts and projects with the local database.
-Neither check opens a browser. I still try signing in from a project and a
-post to make sure I land back in the right window.
+rules for the guestbook, likes, and comments. A [separate
+check](scripts/check-items.mjs) compares the IDs and kinds of posts and
+projects with the local database.
+
+All 42 database tests could pass and my website could still be completely
+broken. To avoid this, there are [browser tests](tests/site.spec.ts) that
+actually open the site, click buttons, fill out forms, and make sure things
+happen the way they're supposed to.
 
 ### Adding a post or project
 
@@ -209,8 +256,9 @@ post to make sure I land back in the right window.
    The deploy workflow runs tests on a separate database and leaves the
    hosted one alone.
 
-   The simplest way is `npx supabase db push`. Run `npx supabase link`
-   once first (it asks for the database password). `db push` applies any
+   With the CLI in this repo, link your project once with `npx supabase link`.
+   Check the target and pending changes with `npx supabase db push --remote --dry-run`.
+   The CLI defaults to the local database. `npx supabase db push --remote` applies any
    migrations the hosted database hasn't run yet and records each one under
    its file's version, so the history and the files stay in step.
 
@@ -225,20 +273,159 @@ post to make sure I land back in the right window.
    SQL but records nothing in the migration history, and no rename fixes
    that: Supabase will still think the migration hasn't run.
 
-## Milestones
+## Build it with me
 
-Each finished milestone has a git tag, so you can see the code as it was then
-(for example `git checkout 01-scaffold`).
+If I handed you the finished repo and said "start with the 3D renderer,"
+you'd be here a while. The first version was a starter page with a button,
+so do yourself a favor and start there.
 
-1. **Scaffold** (`01-scaffold`): a Vite + React + TypeScript starter, set up to deploy on Cloudflare
-2. **Pages** (`02-pages`): pages and routing, real content
-3. **Custom domain** (`03-domain`): the site at hello.showers.dev, deployed by GitHub Actions
-4. **Guestbook** (`04-guestbook`): Supabase sign-in (GitHub or email) and the guestbook
-5. **Row Level Security** (`05-rls`): who can read and write what, tested on every deploy
-6. **Likes and comments** (`06-likes-comments`): likes on projects and posts, comments on posts
-7. Polish: CI checks, preview deploys, this README as a walkthrough
+Each tag is a copy of the project at the end of that step. In a fresh
+clone, you can run the first one like this.
 
-Between 3 and 4 the site got its redesign: one page with a 3D server rack
-drawn as ASCII (`src/home`). It started as a prototype on `/lab` (it's in
-the history if you're curious) and took over the home page once it was good
-enough. Click a unit and its section opens in a window, with its own URL.
+```sh
+git switch --detach 01-scaffold
+npm ci
+npm run dev
+```
+
+Stop the server with Ctrl+C, switch to the next tag, and run the two npm
+commands again. "Detached" means you're looking at a point in history. If
+you want to keep an experiment, give it a branch with
+`git switch -c my-experiment`. Use `git switch main` to come back.
+
+### 1. Get something on the screen · `01-scaffold`
+
+Open `index.html` and look for the empty div called `root`. Where did the
+rest of the page come from? Follow the script into `src/main.tsx` and then
+`src/App.tsx`. Change some text and save. Vite updates the browser while
+the server is running.
+
+I got this version online early. When you're figuring out a deploy, it
+helps to know exactly what the page should look like.
+
+### 2. Give each page an address · `02-pages`
+
+Say I finish another project and want to put it on the site. How much
+React do I have to write?
+
+Open `src/content/projects.ts` beside `src/pages/Projects.tsx`. Copy an
+entry in the first file, give it a different name, and save. Now look
+in the second file for the bit that just built you a new listing.
+
+Find the route for that page in `src/App.tsx` and keep an eye on what
+happens to it in the next step.
+
+### 3. Put it on a domain · `03-domain`
+
+This is also where I got a little carried away and decided my personal
+website needed a fully interactive 3D server rack rendered in ASCII.
+
+Did it need one? Ehhhhhh debatable. Ok probably not...
+
+But that's kind of the whole point of a project like this. A lot of
+what I've learned has come from doing stuff just because I could.
+
+Now, if you're thinking "great, Andrew's about to explain how the shaders
+work," I've got some bad news for both of us lol. I still don't fully
+understand how they work.
+
+But would I have even known what questions to ask about shaders before
+starting this project? Probably not. I'd consider that progress.
+
+When I'm genuinely interested in something, I keep coming back to it,
+and a lot more of what I learn sticks. I can't say I've ever been
+particularly inclined to go back and study for a test I've already taken.
+
+Open a project, copy its address, and refresh. The windows come back.
+Look at `src/home/Home.tsx` and see how much of the screen it can put
+back together from the URL alone. Then turn off the effects and try it
+again. The index and rack both take you to the same addresses.
+
+The [deployment notes](#how-it-gets-online) explain why refreshing a link
+works once it's on Cloudflare.
+
+### 4. Let somebody write back · `04-guestbook`
+
+Up to here, changing the content meant changing a file. A visitor signing
+the guestbook should be able to leave a message without sending me a pull
+request.
+
+Open `src/home/Guestbook.tsx` and find the insert. Compare what the form
+sends with what ends up in the table in `supabase/migrations/`. Who filled
+in the date? Where did the visitor's ID come from?
+
+Remember that localhost still talks to my guestbook. If you want to try
+signing it, editing your entry, and deleting it again, please use your
+own Supabase project or the browser tests in step 7.
+
+### 5. Check who can change what · `05-rls`
+
+The guestbook already had database rules. Now I wanted a way to tell if
+I'd broken one. Start Docker and run `npm run test:db`. Open
+`supabase/tests/database/guestbook.test.sql` and follow the two visitors
+through the test. Before you read the expected result, guess what happens
+when the second person tries to edit the first person's entry.
+
+The [testing notes](#testing-the-rules) explain what broke the first time
+I built a database from scratch. There's a wrinkle when you switch tags,
+too. Git changes the files, but `npm run db:stop` keeps the database.
+That can leave you running step 6's tests against step 5's tables.
+
+**Only if this is a throwaway database**, run `npx supabase stop --no-backup`
+before switching tags. That deletes this project's local Supabase data,
+so the next `npm run test:db` builds a fresh database from the new tag.
+Even a second copy of this repo on the same computer uses the same local
+database by default.
+
+### 6. Give a post a conversation · `06-likes-comments`
+
+Run `npm run test:db` again, then open Writing on the site and pick a post.
+Trace its ID from `src/content/posts.ts` to `src/home/sections.tsx` and
+then to the `items` table. That same ID is how a comment finds its post.
+The [likes and comments section](#likes-and-comments) explains why the
+database keeps a list of posts too.
+
+Claude Code ran the script that checks that list. It passed. Codex ran it
+too. It passed.
+
+[We pushed it to GitHub and it immediately
+failed](https://github.com/andrewshowers/hello-showers-dev/actions/runs/49395815357)
+(yikes).
+
+All 42 database tests passed, but the very next step failed with this error.
+
+```text
+TypeError: Cannot read properties of undefined (reading 'sort')
+```
+
+The script was trying to sort a list. Where'd the list go?
+
+It turns out the Supabase CLI changes the format of its output when it
+detects an AI agent. Claude Code and Codex both got an object with the list
+under `rows`. GitHub got the list itself.
+
+Having a second AI check the first one's work doesn't guarantee it'll catch
+the mistake. In this case, both tools could've run the script a hundred
+times and still never seen what GitHub was getting.
+
+Run `git show 35454c2` to see how little code it took to fix that.
+[The next deploy passed](https://github.com/andrewshowers/hello-showers-dev/actions/runs/49396514758).
+
+### 7. Try it as a visitor
+
+On `main`, run `npm ci` again and try the [browser tests](#run-it-on-your-computer).
+Look in [the test file](tests/site.spec.ts) for the phone test that opens a
+post. It checks that the browser hasn't downloaded the rack. Then it opens
+the guide and checks that the download actually happens.
+
+Why bother checking that the rack eventually loads? Well, I could delete the
+entire rack from the website and the first half of that test would actually
+still pass.
+
+Try changing the test to expect a different number of likes. Read the
+failure, undo your edit, and run it again. That same test runs on a pull
+request, while there's still time to change the code before anyone sees it.
+
+[Looking after the site](docs/operations.md) covers the parts that carry
+on after a deploy, including checking that the guestbook opens and keeping
+a copy of the data that isn't in Git.
