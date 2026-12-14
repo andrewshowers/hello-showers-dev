@@ -22,7 +22,7 @@ export const values: Value[] = [
   },
   {
     title: 'Use AI well',
-    text: 'News flash: AI is kind of a big deal. I use it a lot (this site included), and I want to use it well without losing the spark that makes my projects uniquely mine.',
+    text: 'News flash: AI is kind of a big deal. I use it a lot (this site included), and I want to use it without losing the spark that makes my projects uniquely mine.',
   },
   {
     title: 'A healthy dose of paranoia',
