@@ -80,3 +80,211 @@
     padding-left: 1.25rem;
   }
 }
+
+@layer components {
+  @media (width < 48rem) {
+    .rack-index {
+      --depth: clamp(20px, 7vw, 32px);
+      max-width: 30rem;
+      padding-top: calc(var(--depth) * 0.58 + 1.5rem);
+    }
+    .mobile-unit {
+      position: relative;
+      margin-right: var(--depth);
+      transform-origin: right;
+      transform: skewY(4deg);
+      container-type: inline-size;
+      padding: 3px 6px;
+      border-inline: 4px double var(--color-dim);
+      background: var(--color-paper);
+      color: var(--color-ink);
+    }
+    /* The top and side share a 30° receding edge. Keep the labels upright. */
+    .mobile-unit::after,
+    li:first-child .mobile-unit::before {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      border: 1px solid var(--color-dim);
+    }
+    .mobile-unit::after {
+      top: 0;
+      bottom: 0;
+      left: calc(100% + 4px);
+      width: var(--depth);
+      transform-origin: left;
+      transform: skewY(-30deg);
+      background: repeating-linear-gradient(90deg, var(--color-paper) 0 3px, #242423 3px 4px);
+      border-bottom-color: var(--color-line);
+    }
+    li:first-child .mobile-unit::before {
+      left: -4px;
+      right: -4px;
+      bottom: 100%;
+      height: calc(var(--depth) * 0.57735);
+      transform-origin: bottom;
+      transform: skewX(-60deg);
+      background: repeating-linear-gradient(0deg, var(--color-panel) 0 3px, var(--color-line) 3px 4px);
+    }
+    li:first-child .mobile-unit { border-top: 1px solid var(--color-dim); }
+    li:last-child .mobile-unit { border-bottom: 1px solid var(--color-dim); }
+    /* Keep the rectangular link transparent beneath the sloping chassis. */
+    .rack-index a {
+      background: transparent;
+      color: var(--color-ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .faceplate {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      white-space: pre;
+      font-size: min(7cqw, 15px);
+      line-height: 1;
+      padding: 0 0.7em;
+      height: max(50px, 4em);
+      position: relative;
+      background: linear-gradient(#1c1c1b, var(--color-panel));
+      border: 1px solid #51514e;
+      box-shadow: inset 0 1px #292927, inset 0 -2px var(--color-paper);
+    }
+    .faceplate::before,
+    .faceplate::after {
+      content: '';
+      position: absolute;
+      inset-block: 5px;
+      width: 3px;
+      background: radial-gradient(circle, var(--color-dim) 1px, transparent 1.5px)
+        center top / 3px 3px no-repeat;
+      box-shadow: inset 0 -3px var(--color-line);
+    }
+    .faceplate::before { left: -6px; }
+    .faceplate::after { right: -6px; }
+    .faceplate[data-kind=server] { height: max(64px, 5em); }
+    .drive-bay {
+      border: 1px solid var(--color-dim);
+      background: var(--color-paper);
+      padding: 0.1em 0.5em;
+      box-shadow: inset 0 -2px var(--color-line);
+    }
+    .faceplate[data-kind=storage] {
+      color: #bcbcb9;
+      line-height: 0.8;
+    }
+    .activity { font-size: 0.75em; }
+    .unit-title {
+      display: flex;
+      align-items: center;
+      gap: 0.2rem;
+      width: clamp(7rem, 33vw, 10rem);
+
+    }
+    .unit-title::before {
+      content: '';
+      flex: 1;
+      border-top: 1px dashed var(--color-dim);
+    }
+    .unit-name {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 3px 5px;
+    }
+    .unit-name span { opacity: 0.65; }
+    .rack-index a:is(:active, :focus-visible, [data-lit=true]) {
+      .faceplate, .unit-title::before { border-color: var(--color-ink); }
+      .unit-name {
+        background: var(--color-ink);
+        color: var(--color-paper);
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .unit-name, .faceplate, .unit-title::before {
+        transition: color 140ms, background-color 140ms, border-color 140ms;
+      }
+    }
+  }
+  .rack-label::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: 14px;
+    border-top: 1px dashed var(--color-dim);
+    transform-origin: right;
+    transform: scaleX(0);
+  }
+  .rack-label[data-on=true]::before {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .rack-label::before {
+      transition: transform 180ms ease-out;
+    }
+    .activity {
+      animation: blink 3.7s infinite steps(1);
+    }
+    li:nth-child(even) .activity {
+      animation-delay: -1.6s;
+    }
+    li:nth-child(3) .activity {
+      animation-delay: -2.8s;
+    }
+    @keyframes blink {
+      0%, 68%, 82% { opacity: 0.4; }
+      62%, 75% { opacity: 1; }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-ready] .rack-label {
+    animation-name: power-on;
+    animation-duration: 220ms;
+    animation-fill-mode: backwards;
+  }
+  @keyframes power-on {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+/* A single power-up sweep, independent of the rack's pointer animation. */
+@media (width >= 48rem) and (prefers-reduced-motion: no-preference) {
+  [data-ready] > canvas {
+    animation: rack-start 520ms ease-out;
+  }
+  @keyframes rack-start {
+    from {
+      mask-image: linear-gradient(black 35%, transparent 65%);
+      mask-size: 100% 300%;
+      mask-position: 0 100%;
+    }
+    to {
+      mask-image: linear-gradient(black 35%, transparent 65%);
+      mask-size: 100% 300%;
+      mask-position: 0 0;
+    }
+  }
+}
+
+@layer components {
+  .rack-controls {
+    border-top: 1px solid var(--color-line);
+    max-width: 25rem;
+    accent-color: var(--color-ink);
+  }
+  .rack-controls button {
+    flex: 1;
+    padding: 0.45rem 0.25rem;
+    border: 1px solid var(--color-line);
+  }
+  .rack-controls button:hover { border-color: var(--color-ink); }
+  .rack-controls button[aria-pressed=true] {
+    color: var(--color-paper);
+    background: var(--color-ink);
+  }
+  @media (width < 48rem) {
+    .rack-controls :is(button, label, summary) { min-height: 44px; }
+  }
+}

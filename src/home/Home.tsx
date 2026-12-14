@@ -12,6 +12,9 @@ import { AnimatePresence, MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { site } from '../content/site'
+import { Console } from './Console'
+import { defaultRack } from './rackOptions'
+import { MobileUnit, RackGuide } from './RackGuide'
 import { RackBoundary } from './RackBoundary'
 import { PHONE, useMediaQuery, usePrefersReducedMotion } from './hooks'
 import { Window } from './Window'
@@ -19,7 +22,7 @@ import { findSection, sections } from './sections'
 
 // The rack and three.js are big (most of the site's JavaScript). lazy() puts
 // them in a separate file that's only downloaded when the rack is shown, so
-// the text of the page appears first, and phones (no rack) never fetch it.
+// the text of the page appears first, and phones fetch it only on request.
 const RackScene = lazy(() => import('./RackScene').then((m) => ({ default: m.RackScene })))
 
 export function Home() {
@@ -31,24 +34,110 @@ export function Home() {
   const sectionPath = `/${sectionId}`
   // The URL names something that doesn't exist.
   const lost = extra !== undefined || (sectionId && !active) || (itemId && !item)
-  const { pathname } = useLocation()
+  const { pathname, key: routeKey } = useLocation()
   // A full-screen box the windows can't be dragged out of.
   const screen = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const reducedMotion = usePrefersReducedMotion()
   const isPhone = useMediaQuery(PHONE)
   const [effects, setEffects] = useState(true)
+  // The rack's look, changed from the guide's "Experiment" panel.
+  const [options, setOptions] = useState(defaultRack)
+  // Which step of "How the rack works" is shown (0-2). null: guide closed.
+  const [guideStage, setStage] = useState<number | null>(null)
+  // The unit under the mouse or keyboard focus, in the rack or the index.
+  // Kept here so hovering one lights up the other.
+  const [hovered, setHovered] = useState<string | null>(null)
+  // A small window on top of everything: the shortcuts list or the console.
+  const [help, setHelp] = useState<'keys' | 'console' | null>(null)
+  // With a project open, two windows show. Clicking the list window brings it
+  // to the front; this remembers that for the current URL only (routeKey
+  // changes on every navigation, so opening another project resets it).
+  const [raisedList, setRaisedList] = useState<string | null>(null)
+  const frontList = !!item && raisedList === routeKey && !isPhone
+  const index = useRef<HTMLOListElement>(null)
+  // Close whatever is on top: the help window, then an item, then a section.
+  const dismiss = () => {
+    if (help) setHelp(null)
+    else if (sectionId) navigate(itemId ? sectionPath : '/')
+  }
+  const toggleEffects = () => {
+    setEffects((on) => !on)
+    setStage(null)
+    setHovered(null)
+  }
 
+  // Keyboard shortcuts (press ? on the site for the list). One listener on
+  // the whole window, added again whenever the values it reads change.
   useEffect(() => {
+    // The last few letters typed, to spot the word "help".
+    let sequence = ''
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      if (itemId) navigate(sectionPath)
-      else if (sectionId) navigate('/')
-      else setEffects((on) => !on)
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return
+      if (event.key === 'Escape') {
+        if (help) setHelp(null)
+        else if (itemId) navigate(sectionPath)
+        else if (sectionId) navigate('/')
+        else if (!isPhone) toggleEffects()
+        return
+      }
+      // Typing in a form (like the guestbook) isn't a shortcut.
+      if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
+      if (event.key === '?') {
+        setHelp((shown) => shown ? null : 'keys')
+        return
+      }
+      if (help) return
+      if (!sectionId) {
+        sequence = (sequence + event.key).slice(-4)
+        if (sequence === 'help') {
+          // The final key opens a focused input before its text is inserted.
+          event.preventDefault()
+          setHelp('console')
+        }
+      }
+      // 1-5 open the section with that number in the index.
+      const shortcut = sections.find((_, i) => String(i + 1) === event.key)
+      if (shortcut) navigate(`/${shortcut.id}`)
+      // Up and down move focus through the index links, wrapping round.
+      if (!sectionId && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        const links = Array.from(index.current?.querySelectorAll('a') ?? [])
+        const current = links.indexOf(document.activeElement as HTMLAnchorElement)
+        if (current < 0 && document.activeElement !== document.body) return
+        event.preventDefault()
+        const next = event.key === 'ArrowDown' ? current + 1 : current < 0 ? -1 : current - 1
+        links.at(next % links.length)?.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sectionId, itemId, sectionPath, navigate])
+  }, [sectionId, itemId, sectionPath, navigate, help, isPhone])
+
+  // On phones a window fills the screen: stop the page behind it scrolling.
+  useEffect(() => {
+    if (!isPhone || (!active && !help)) return
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = overflow }
+  }, [isPhone, active, help])
+
+  // Creating the element doesn't fetch Three.js until the preview mounts.
+  const scene = (
+    <RackBoundary>
+      <Suspense fallback={isPhone ? <p role="status" className="grid h-80 place-items-center">Loading rack…</p> : null}>
+        <RackScene
+          options={options}
+          preview={isPhone}
+          activeId={help ? 'help' : active?.id}
+          reducedMotion={reducedMotion}
+          hovered={isPhone ? null : hovered}
+          onHover={setHovered}
+          dismiss={dismiss}
+          stage={guideStage ?? 2}
+        />
+      </Suspense>
+    </RackBoundary>
+  )
 
   // The browser tab's title names the top window, if one is open.
   const top = item ?? active
@@ -57,87 +146,109 @@ export function Home() {
     // MotionConfig: with "reduce motion" turned on in the reader's system,
     // Motion keeps fades but skips movement, for every animation inside.
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-paper font-mono text-sm/[1.55] text-ink">
+      <div
+        className="min-h-screen bg-paper font-mono text-sm/[1.55] text-ink"
+        // Clicking empty space (not a link, button or window) closes the top
+        // window, like clicking outside a dialog.
+        onClick={(event) => {
+          const target = event.target as HTMLElement
+          if (target.matches('main, section, footer, header, li') && !target.closest('[role=dialog]')) dismiss()
+        }}
+      >
         <title>
           {lost ? `Not found · ${site.name}` : top ? `${top.title} · ${site.name}` : site.name}
         </title>
 
-        <header className="flex items-baseline gap-8 border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
-          {/* Capitals come from CSS ("uppercase"), not the text itself: some
-              screen readers spell out words typed in capitals, letter by letter. */}
-          <Link to="/" className="uppercase no-underline">
-            {site.name}
-          </Link>
-          <span className="text-dim uppercase">Software engineer</span>
-          {/* A toggle: aria-pressed tells screen readers whether it's on. */}
-          <button
-            type="button"
-            onClick={() => setEffects((on) => !on)}
-            aria-pressed={effects}
-            aria-keyshortcuts="Escape"
-            className="ml-auto text-dim uppercase hover:text-ink max-md:hidden"
-          >
-            <span aria-hidden="true">[Esc] </span>Effects{' '}
-            <span aria-hidden="true">{effects ? 'on' : 'off'}</span>
-          </button>
-        </header>
+        {/* inert: while a window covers the page, the page behind it can't be
+            clicked or reached with Tab. */}
+        <div inert={!!help || (isPhone && !!active)}>
+          <header className="flex items-baseline gap-8 max-md:justify-between max-md:gap-2 max-md:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
+            {/* Capitals come from CSS ("uppercase"), not the text itself: some
+                screen readers spell out words typed in capitals, letter by letter. */}
+            <Link to="/" className="uppercase no-underline">
+              {site.name}
+            </Link>
+            <span className="text-dim uppercase">Software engineer</span>
+            <button className="ml-auto text-dim hover:text-ink max-md:hidden" onClick={() => setHelp('keys')} aria-label="Keyboard shortcuts">[?]</button>
+            {/* A toggle: aria-pressed tells screen readers whether it's on. */}
+            <button
+              type="button"
+              onClick={toggleEffects}
+              aria-pressed={effects}
+              aria-keyshortcuts="Escape"
+              className="text-dim uppercase hover:text-ink max-md:hidden"
+            >
+              <span aria-hidden="true">[Esc] </span>Effects{' '}
+              <span aria-hidden="true">{effects ? 'on' : 'off'}</span>
+            </button>
+          </header>
 
-        {/* Intro on the left, rack on the right. Phones: intro only. */}
-        <main className="grid min-h-[min(80vh,760px)] grid-cols-[minmax(18rem,2fr)_3fr] border-b border-line p-0 max-md:block max-md:min-h-0">
-          <section className="max-w-[34rem] self-center px-6 py-8">
-            <p className="text-xs text-dim">
-              <span aria-hidden="true">// </span>hello.showers.dev
-            </p>
-            <h1 className="mt-2 mb-4 text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.15] font-medium tracking-[-0.02em]">
-              {site.headline}
-            </h1>
-            {site.intro.map((paragraph) => (
-              <p key={paragraph} className="mb-3">
-                {paragraph}
+          {/* Intro on the left, rack on the right. Phones: intro only (the
+              rack is in the guide under the index, loaded only on request). */}
+          <main className="grid min-h-[min(80vh,760px)] grid-cols-[minmax(18rem,2fr)_3fr] border-b border-line p-0 max-md:block max-md:min-h-0">
+            <section className="max-w-[34rem] self-center px-6 py-8 max-md:pb-4">
+              <p className="text-xs text-dim">
+                <span aria-hidden="true">// </span>hello.showers.dev
               </p>
-            ))}
-            <p className="mt-4 text-xs text-dim max-md:hidden"><span aria-hidden="true">-&gt; </span>Click a unit in the rack to open it.</p>
+              <h1 className="mt-2 mb-4 text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.15] font-medium tracking-[-0.02em]">
+                {site.headline}
+              </h1>
+              {site.intro.map((paragraph) => (
+                <p key={paragraph} className="mb-3">
+                  {paragraph}
+                </p>
+              ))}
+              {effects && !isPhone && (
+                <>
+                  <p className="mt-4 text-xs text-dim">Click a unit in the rack to open it.</p>
+                  <RackGuide options={options} change={setOptions} stage={guideStage} select={setStage} />
+                </>
+              )}
+            </section>
+
+            {effects && !isPhone && scene}
+          </main>
+
+          {/* The plain index: always here, the only navigation on phones. */}
+          <section className="p-6" aria-labelledby="index-title">
+            <h2 id="index-title" className="mb-3 text-[11px] tracking-[0.12em] text-dim uppercase">
+              Index
+            </h2>
+            <ol ref={index} className="rack-index md:border-t border-line">
+              {sections.map((section, i) => (
+                <li key={section.id}>
+                  {/* "group" lets the spans inside react to the link's hover. */}
+                  <Link
+                    to={`/${section.id}`}
+                    aria-current={active?.id === section.id}
+                    data-lit={hovered === section.id || active?.id === section.id}
+                    onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(section.id) }}
+                    onPointerLeave={() => setHovered(null)}
+                    onFocus={() => setHovered(section.id)}
+                    onBlur={() => setHovered(null)}
+                    className="group grid grid-cols-[4rem_12rem_1fr] items-center md:border-b border-line md:py-2 no-underline motion-safe:transition-colors duration-150 md:data-[lit=true]:bg-ink md:data-[lit=true]:text-paper max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-stretch"
+                  >
+                    {isPhone && <MobileUnit kind={section.kind} />}
+                    <span className={`${indexDim} max-md:hidden`}>{String(i + 1).padStart(2, '0')}</span>
+                    <span className="unit-title">
+                      <span className="unit-name">
+                        {section.title}
+                        <span aria-hidden="true" className="md:hidden">›</span>
+                      </span>
+                    </span>
+                    <span className={`${indexDim} max-md:sr-only`}>{section.note}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            {isPhone && <RackGuide options={options} change={setOptions} stage={guideStage} select={setStage} preview={scene} />}
           </section>
 
-          {/* No rack on phones: not drawn, and its file never downloaded. */}
-          {effects && !isPhone && (
-            // RackBoundary: if the rack fails, a note takes its place.
-            // Suspense: shows nothing in its place while its file loads.
-            <RackBoundary>
-              <Suspense fallback={null}>
-                <RackScene activeId={active?.id} reducedMotion={reducedMotion} />
-              </Suspense>
-            </RackBoundary>
-          )}
-        </main>
-
-        {/* The plain index: always here, the only navigation on phones. */}
-        <section className="p-6" aria-labelledby="index-title">
-          <h2 id="index-title" className="mb-3 text-[11px] tracking-[0.12em] text-dim uppercase">
-            Index
-          </h2>
-          <ol className="border-t border-line">
-            {sections.map((section, i) => (
-              <li key={section.id}>
-                {/* "group" lets the spans inside react to the link's hover. */}
-                <Link
-                  to={`/${section.id}`}
-                  aria-current={active?.id === section.id}
-                  className="group grid grid-cols-[4rem_12rem_1fr] border-b border-line py-2 no-underline aria-[current=true]:bg-ink aria-[current=true]:text-paper max-md:grid-cols-[2.5rem_1fr]"
-                >
-                  <span className={indexDim}>{String(i + 1).padStart(2, '0')}</span>
-                  <span>{section.title}</span>
-                  <span className={`${indexDim} max-md:col-start-2`}>{section.note}</span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <footer className="px-6 pt-4 pb-8 text-xs text-dim">
-          <a href={site.links.blog}>blog</a> / <a href={site.links.github}>github</a> /{' '}
-          <a href={site.links.source}>source</a>
-        </footer>
+          <footer className="px-6 pt-4 pb-8 text-xs text-dim">
+            <a href={site.links.blog}>blog</a> / <a href={site.links.github}>github</a> /{' '}
+            <a href={site.links.source}>source</a>
+          </footer>
+        </div>
 
         <div ref={screen} className="pointer-events-none fixed inset-2" />
 
@@ -146,6 +257,11 @@ export function Home() {
         <AnimatePresence mode="wait">
           {active && (
             <Window
+              inactive={!!help || (!!item && !frontList)}
+              blocked={!!help}
+              onActivate={() => { if (item && !isPhone) setRaisedList(routeKey) }}
+              onClickItem={() => setRaisedList(null)}
+              origin={sections.indexOf(active) - 2}
               key={active.id}
               title={active.title}
               path={`/${active.id}`}
@@ -160,21 +276,57 @@ export function Home() {
         <AnimatePresence mode="wait">
           {active && item && (
             <Window
-              key={`${active.id}/${item.id}`}
+              key={active.id}
               title={item.title}
               path={`/${active.id}/${item.id}`}
               onClose={() => navigate(sectionPath)}
               bounds={screen}
               place="detail"
+              inactive={!!help || frontList}
+              blocked={!!help}
+              onActivate={() => setRaisedList(null)}
             >
               {item.body()}
             </Window>
           )}
         </AnimatePresence>
 
+        <AnimatePresence>
+          {help && (
+            <button
+              key="dismiss-help"
+              tabIndex={-1}
+              aria-label="Dismiss overlay"
+              className="fixed inset-0 z-30 cursor-default bg-paper/40"
+              onClick={() => setHelp(null)}
+            />
+          )}
+          {help && (
+            <Window
+              key="help"
+              title={help === 'console' ? 'hello.showers.dev' : 'Keyboard shortcuts'}
+              path=""
+              onClose={() => setHelp(null)}
+              bounds={screen}
+              place="help"
+            >
+              {help === 'console' ? (
+                <Console close={() => setHelp(null)} />
+              ) : (
+                <>
+                  <p>1–5 · Open a rack unit by its index number</p>
+                  <p>↑ ↓ · Move through the index from the home page</p>
+                  <p>Enter · Open the selected link</p>
+                  <p>Esc · Close the top window or toggle desktop effects</p>
+                  <p>? · Show or hide these shortcuts</p>
+                </>
+              )}
+            </Window>
+          )}
+        </AnimatePresence>
         {lost && (
-          <p role="status" className="fixed bottom-4 left-4 border border-ink bg-panel px-3 py-2">
-            Nothing lives at {pathname}. <Link to="/">Back to the rack</Link>.
+          <p role="status" className="fixed bottom-4 left-4 right-4 w-fit max-w-[90vw] wrap-anywhere z-30 border border-ink bg-panel p-4">
+            [404] No device found at {pathname}. <Link to="/">Back to the rack</Link>
           </p>
         )}
       </div>
@@ -183,4 +335,4 @@ export function Home() {
 }
 
 // Dim text in an index row that brightens with its row (hovered or current).
-const indexDim = 'text-dim group-hover:text-inherit group-aria-[current=true]:text-inherit'
+const indexDim = 'text-dim group-hover:text-inherit group-data-[lit=true]:text-inherit'

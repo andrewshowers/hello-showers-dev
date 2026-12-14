@@ -27,8 +27,8 @@ export class RackBoundary extends Component<Props, State> {
   render() {
     if (!this.state.failed) return this.props.children
     return (
-      <div className="flex items-center justify-center border-l border-line p-8 text-xs text-dim max-md:hidden">
-        <p>[ rack offline: this browser can't draw it. Everything is in the index below. ]</p>
+      <div className="flex items-center justify-center border-l border-line p-8 text-xs text-dim">
+        <p>[ rack offline: this browser can't draw it. Use the index to open a section. ]</p>
       </div>
     )
   }
