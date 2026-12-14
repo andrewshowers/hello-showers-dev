@@ -319,9 +319,11 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
     let glyphs: THREE.Texture | null = null
     let needsDraw = true
 
+    // The rack is drawn in the same font as the page around it.
+    const fontFamily = getComputedStyle(container).fontFamily
     const buildGlyphs = () => {
       glyphs?.dispose()
-      glyphs = makeGlyphAtlas(RAMP + EDGES, cellW, cellH)
+      glyphs = makeGlyphAtlas(RAMP + EDGES, cellW, cellH, fontFamily)
       displayMaterial.uniforms.tGlyphs.value = glyphs
       needsDraw = true
     }
@@ -377,10 +379,11 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
     }
     ratioQuery.addEventListener('change', onRatioChange)
 
-    // The glyphs are drawn with a font. If a web font is still loading, the
-    // first atlas uses a fallback; redraw once all fonts are ready.
+    // A web font may still be downloading, and a canvas doesn't wait for it:
+    // the first atlas may use a fallback font. Ask the browser to load ours,
+    // then draw the atlas again.
     let disposed = false
-    document.fonts.ready.then(() => {
+    document.fonts.load(`12px ${fontFamily}`, RAMP + EDGES).then(() => {
       if (!disposed) buildGlyphs()
     })
 
@@ -617,7 +620,7 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
             onPointerEnter={() => (hoveredRef.current = section.id)}
             onPointerLeave={() => (hoveredRef.current = null)}
           >
-            ── {section.title.toUpperCase()}
+            -- {section.title.toUpperCase()}
           </Link>
         ))}
       </nav>
@@ -628,15 +631,17 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
 // Draws each character into a strip, side by side, at exactly the size of one
 // cell in device pixels, so the shader can copy them over pixel for pixel and
 // they stay crisp.
-function makeGlyphAtlas(chars: string, w: number, h: number) {
+function makeGlyphAtlas(chars: string, w: number, h: number, fontFamily: string) {
   const canvas = document.createElement('canvas')
   canvas.width = w * chars.length
   canvas.height = h
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = '#fff'
-  // A monospace character is about 0.6 times as wide as its font size: pick
-  // the size that fills the cell's width.
-  ctx.font = `${w / 0.6}px "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace`
+  // Pick the font size whose characters are exactly one cell wide. Fonts
+  // differ (most are 0.6 times their size, some wider), so measure one.
+  ctx.font = `100px ${fontFamily}`
+  const size = (100 * w) / ctx.measureText('@').width
+  ctx.font = `${size}px ${fontFamily}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ;[...chars].forEach((char, i) => ctx.fillText(char, i * w + w / 2, h / 2))

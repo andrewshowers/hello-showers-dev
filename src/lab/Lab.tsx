@@ -74,7 +74,7 @@ export function Lab() {
               of the best things I've learned came from building something just because I was
               curious. This site is one of them.
             </p>
-            <p className="mt-4 text-xs text-dim max-md:hidden">↳ Click a unit in the rack to open it.</p>
+            <p className="mt-4 text-xs text-dim max-md:hidden">-&gt; Click a unit in the rack to open it.</p>
           </section>
 
           {/* No rack on phones: not drawn, and its file never downloaded. */}
