@@ -57,7 +57,11 @@ export function Lab() {
           <p className="lab-hint">↳ Click a unit in the rack to open it.</p>
         </section>
 
-        {effects && <RackScene base={base} activeId={active?.id} reducedMotion={reducedMotion} />}
+        {effects && <RackScene
+            base={base}
+            activeId={active?.id}
+            reducedMotion={reducedMotion}
+          />}
       </main>
 
       {/* The plain index: always here, the only navigation on phones. */}

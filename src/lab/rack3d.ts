@@ -72,9 +72,7 @@ export function buildRack() {
     group.position.y = y
     group.userData.section = item.id
     group.userData.height = h
-    // Each unit gets its own faceplate material, so it can light up on its own.
     const face = new THREE.MeshLambertMaterial({ color: 0xc8c8c8 })
-    group.userData.face = face
     // A box can take one material per side, in this order:
     // right, left, top, bottom, front, back.
     // The gap of 0.06 between units shows as a dark line between them.

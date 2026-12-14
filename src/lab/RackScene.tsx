@@ -108,6 +108,11 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
     // --- Render targets -------------------------------------------------------
     // Pass 1 draws the scene into this.
     const sceneTarget = new THREE.WebGLRenderTarget(1, 1)
+    // For the outline: the highlighted unit alone, in plain white on black.
+    // Its edges are the unit's outline. ("Mask" = a picture marking an area.)
+    const maskTarget = new THREE.WebGLRenderTarget(1, 1)
+    const maskMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff })
+    const MASK_LAYER = 1 // three.js "layers" let a camera see only some objects
     // Pass 2 writes one pixel per cell. There are two, used in turn ("ping-
     // pong"): each frame reads last frame's answers from one and writes new
     // ones into the other. That's how a cell remembers what it showed.
@@ -134,6 +139,8 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
       uniforms: {
         tScene: { value: sceneTarget.texture },
         tPrevious: { value: cellsRead.texture },
+        tMask: { value: maskTarget.texture },
+        useMask: { value: 0 },
         sceneSize: { value: new THREE.Vector2() },
         edgeThreshold: { value: EDGE_THRESHOLD },
         minVotes: { value: 0 },
@@ -143,6 +150,8 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
       fragmentShader: /* glsl */ `
         uniform sampler2D tScene;
         uniform sampler2D tPrevious;
+        uniform sampler2D tMask;
+        uniform float useMask;
         uniform vec2 sceneSize;
         uniform float edgeThreshold;
         uniform float minVotes;
@@ -156,12 +165,25 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
           return pow(dot(c, vec3(0.299, 0.587, 0.114)), 1.0 / 2.2);
         }
 
+        float maskAt(vec2 px) {
+          return texture2D(tMask, (px + 0.5) / sceneSize).r;
+        }
+
+        // Rounds the direction of a change to one of four edge directions:
+        // 0 = |, 1 = \\, 2 = -, 3 = /  (the edge runs at right angles to it).
+        float edgeBin(float gx, float gy) {
+          float a = atan(gy, gx);
+          if (a < 0.0) a += PI;
+          return mod(floor(a / (PI / 4.0) + 0.5), 4.0);
+        }
+
         void main() {
           // This target is one pixel per cell, so the pixel position IS the cell.
           vec2 cell = floor(gl_FragCoord.xy);
           vec2 origin = cell * vec2(CELL_PX_W, CELL_PX_H);
           float sum = 0.0;
           vec4 votes = vec4(0.0); // one count per edge direction: | \\ - /
+          vec4 maskVotes = vec4(0.0); // the same, for the outline
 
           for (int y = 0; y < CELL_PX_H; y++) {
             for (int x = 0; x < CELL_PX_W; x++) {
@@ -178,12 +200,21 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
               float gy = (tl + 2.0 * t + tr) - (bl + 2.0 * b + br);
 
               if (length(vec2(gx, gy)) > edgeThreshold) {
-                // The edge runs at right angles to the change. Fold the angle
-                // into 0..PI and round it to the nearest of four directions.
-                float a = atan(gy, gx);
-                if (a < 0.0) a += PI;
-                float bin = mod(floor(a / (PI / 4.0) + 0.5), 4.0);
+                float bin = edgeBin(gx, gy);
                 votes += vec4(bin == 0.0, bin == 1.0, bin == 2.0, bin == 3.0);
+              }
+
+              // The same Sobel filter on the mask finds the unit's outline.
+              if (useMask > 0.5) {
+                float mtl = maskAt(p + vec2(-1.0, 1.0)), mt = maskAt(p + vec2(0.0, 1.0)), mtr = maskAt(p + vec2(1.0, 1.0));
+                float mml = maskAt(p + vec2(-1.0, 0.0)), mmr = maskAt(p + vec2(1.0, 0.0));
+                float mbl = maskAt(p + vec2(-1.0, -1.0)), mb = maskAt(p + vec2(0.0, -1.0)), mbr = maskAt(p + vec2(1.0, -1.0));
+                float mgx = (mtr + 2.0 * mmr + mbr) - (mtl + 2.0 * mml + mbl);
+                float mgy = (mtl + 2.0 * mt + mtr) - (mbl + 2.0 * mb + mbr);
+                if (length(vec2(mgx, mgy)) > 0.5) {
+                  float bin = edgeBin(mgx, mgy);
+                  maskVotes += vec4(bin == 0.0, bin == 1.0, bin == 2.0, bin == 3.0);
+                }
               }
             }
           }
@@ -212,14 +243,22 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
             if (stillThere >= minVotes * 0.5) edge = prevEdge;
           }
 
-          gl_FragColor = vec4(brightness, edge / 4.0, 0.0, 1.0);
+          // Cells on the outline always show its edge, at full strength.
+          float outline = 0.0;
+          float bestMask = max(max(maskVotes.x, maskVotes.y), max(maskVotes.z, maskVotes.w));
+          if (bestMask >= minVotes * 0.5) {
+            outline = 1.0;
+            edge = bestMask == maskVotes.x ? 1.0 : bestMask == maskVotes.y ? 2.0 : bestMask == maskVotes.z ? 3.0 : 4.0;
+          }
+
+          gl_FragColor = vec4(brightness, edge / 4.0, outline, 1.0);
         }
       `,
     })
 
     // --- Pass 3: the display pass ---------------------------------------------
     const displayMaterial = new THREE.ShaderMaterial({
-      defines: { CELL_PX_W: 6, CELL_PX_H: 12 },
+      defines: { CELL_PX_W: 6, CELL_PX_H: 12, EDGE_STRENGTH: '0.72' },
       uniforms: {
         tCells: { value: cellsWrite.texture },
         cellCount: { value: new THREE.Vector2() },
@@ -256,7 +295,11 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
           float shape = texture2D(tGlyphs, vec2((index + inCell.x) / glyphCount, inCell.y)).a;
           // Characters in dark areas are drawn dimmer too, so shadows recede
           // and the bright faces and the edge lines stand out.
-          float strength = edge > 0.0 ? 1.0 : 0.3 + 0.7 * data.r;
+          // Regular edges are drawn a little softer than full ink, so an
+          // outline (the only thing at full strength) stands out on its own,
+          // without the rest of the rack having to change.
+          float strength = edge > 0.0 ? EDGE_STRENGTH : 0.3 + 0.7 * data.r;
+          if (data.b > 0.5) strength = 1.0;
           gl_FragColor = vec4(mix(paper, ink * strength, shape), 1.0);
         }
       `,
@@ -295,7 +338,7 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
         cellW = Math.max(1, Math.round(CELL_W * ratio))
         cellH = Math.max(2, Math.round(CELL_H * ratio))
         for (const material of [cellMaterial, displayMaterial]) {
-          material.defines = { CELL_PX_W: cellW, CELL_PX_H: cellH }
+          material.defines = { ...material.defines, CELL_PX_W: cellW, CELL_PX_H: cellH }
           material.needsUpdate = true // recompile with the new numbers
         }
         cellMaterial.uniforms.minVotes.value = cellW * cellH * EDGE_VOTES
@@ -309,6 +352,7 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
       fullW = cols * cellW
       fullH = rows * cellH
       sceneTarget.setSize(fullW, fullH)
+      maskTarget.setSize(fullW, fullH)
       cellsRead.setSize(cols, rows)
       cellsWrite.setSize(cols, rows)
       cellMaterial.uniforms.sceneSize.value.set(fullW, fullH)
@@ -398,15 +442,22 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
       if (!onScreen || container.clientWidth === 0 || !glyphs) return
       if (now - last < FRAME_MS) return
 
-      // Light up the hovered and the open unit.
+      // Outline the hovered and the open unit: put their meshes on the mask
+      // layer, so the mask picture shows just them.
       const lit = `${hoveredRef.current}|${activeRef.current}`
       if (lit !== lastLit) {
         lastLit = lit
         needsDraw = true
+        let anyOutlined = false
         for (const [id, group] of units) {
           const on = id === hoveredRef.current || id === activeRef.current
-          ;(group.userData.face as THREE.MeshLambertMaterial).emissive.setScalar(on ? 0.3 : 0)
+          group.traverse((obj) => {
+            if (on) obj.layers.enable(MASK_LAYER)
+            else obj.layers.disable(MASK_LAYER)
+          })
+          if (on) anyOutlined = true
         }
+        cellMaterial.uniforms.useMask.value = anyOutlined ? 1 : 0
       }
 
       if (!reducedMotion) {
@@ -437,6 +488,15 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
 
       renderer.setRenderTarget(sceneTarget)
       renderer.render(scene, camera)
+      if (cellMaterial.uniforms.useMask.value) {
+        // Draw only the mask layer, everything in plain white.
+        camera.layers.set(MASK_LAYER)
+        scene.overrideMaterial = maskMaterial
+        renderer.setRenderTarget(maskTarget)
+        renderer.render(scene, camera)
+        scene.overrideMaterial = null
+        camera.layers.set(0)
+      }
       // Swap the two cell targets: last frame's answers become "previous".
       ;[cellsRead, cellsWrite] = [cellsWrite, cellsRead]
       cellMaterial.uniforms.tPrevious.value = cellsRead.texture
@@ -519,6 +579,8 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
         }
       })
       sceneTarget.dispose()
+      maskTarget.dispose()
+      maskMaterial.dispose()
       cellsRead.dispose()
       cellsWrite.dispose()
       cellMaterial.dispose()
