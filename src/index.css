@@ -1,3 +1,8 @@
+/* The current site's styles. They sit in a cascade layer called "legacy"
+   so that the redesign's Tailwind classes (in later layers) always win over
+   them, whatever their specificity. On the current pages nothing else
+   applies, so they look exactly as before. */
+@layer legacy {
 /* Colors and sizes as variables, so the dark theme only has to swap values. */
 :root {
   --bg: #fbfaf7;
@@ -200,4 +205,5 @@ a:hover {
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 0.9rem;
+}
 }

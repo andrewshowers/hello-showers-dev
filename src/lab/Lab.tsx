@@ -5,13 +5,20 @@
 // Keys: Esc closes the open window; with no window open, Esc turns the
 // effects (the 3D rack) off and on.
 
-import { useEffect, useState } from 'react'
+import '@fontsource-variable/jetbrains-mono'
+import { AnimatePresence, MotionConfig } from 'motion/react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { site } from '../content/site'
+import { PHONE, useMediaQuery, usePrefersReducedMotion } from './hooks'
 import { LabWindow } from './LabWindow'
-import { RackScene } from './RackScene'
 import { findSection, sections } from './sections'
 import './lab.css'
+
+// The rack and three.js are big (most of the site's JavaScript). lazy() puts
+// them in a separate file that's only downloaded when the rack is shown, so
+// the text of the page appears first, and phones (no rack) never fetch it.
+const RackScene = lazy(() => import('./RackScene').then((m) => ({ default: m.RackScene })))
 
 // Where this page lives. Sections open at /lab/<id>.
 const base = '/lab'
@@ -21,6 +28,7 @@ export function Lab() {
   const active = findSection(sectionId)
   const navigate = useNavigate()
   const reducedMotion = usePrefersReducedMotion()
+  const isPhone = useMediaQuery(PHONE)
   const [effects, setEffects] = useState(true)
 
   useEffect(() => {
@@ -34,77 +42,92 @@ export function Lab() {
   }, [sectionId, navigate])
 
   return (
-    <div className="lab">
-      <title>{`Lab · ${site.name}`}</title>
+    // MotionConfig: with "reduce motion" turned on in the reader's system,
+    // Motion keeps fades but skips movement, for every animation inside.
+    <MotionConfig reducedMotion="user">
+      <div className="lab min-h-screen bg-paper font-mono text-sm/[1.55] text-ink">
+        <title>{`Lab · ${site.name}`}</title>
 
-      <header className="lab-bar">
-        <Link to={base}>{site.name.toUpperCase()}</Link>
-        <span>SOFTWARE ENGINEER</span>
-        <button type="button" onClick={() => setEffects((on) => !on)}>
-          [ESC] EFFECTS {effects ? 'ON' : 'OFF'}
-        </button>
-      </header>
+        <header className="flex items-baseline gap-8 border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
+          <Link to={base} className="no-underline">
+            {site.name.toUpperCase()}
+          </Link>
+          <span className="text-dim">SOFTWARE ENGINEER</span>
+          <button
+            type="button"
+            onClick={() => setEffects((on) => !on)}
+            className="ml-auto text-dim hover:text-ink max-md:hidden"
+          >
+            [ESC] EFFECTS {effects ? 'ON' : 'OFF'}
+          </button>
+        </header>
 
-      <main className="lab-hero">
-        <section className="lab-intro">
-          <p className="lab-kicker">// hello.showers.dev</p>
-          <h1>{site.tagline}</h1>
-          <p>
-            I'm a big believer in personal projects and in doing things "without a reason." Some
-            of the best things I've learned came from building something just because I was
-            curious. This site is one of them.
-          </p>
-          <p className="lab-hint">↳ Click a unit in the rack to open it.</p>
+        {/* Intro on the left, rack on the right. Phones: intro only. */}
+        <main className="grid min-h-[min(80vh,760px)] grid-cols-[minmax(18rem,2fr)_3fr] border-b border-line p-0 max-md:block max-md:min-h-0">
+          <section className="max-w-[34rem] self-center px-6 py-8">
+            <p className="text-xs text-dim">// hello.showers.dev</p>
+            <h1 className="mt-2 mb-4 text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.15] font-medium tracking-[-0.02em]">
+              {site.tagline}
+            </h1>
+            <p>
+              I'm a big believer in personal projects and in doing things "without a reason." Some
+              of the best things I've learned came from building something just because I was
+              curious. This site is one of them.
+            </p>
+            <p className="mt-4 text-xs text-dim max-md:hidden">↳ Click a unit in the rack to open it.</p>
+          </section>
+
+          {/* No rack on phones: not drawn, and its file never downloaded. */}
+          {effects && !isPhone && (
+            // Suspense shows nothing in the rack's place while its file loads.
+            <Suspense fallback={null}>
+              <RackScene base={base} activeId={active?.id} reducedMotion={reducedMotion} />
+            </Suspense>
+          )}
+        </main>
+
+        {/* The plain index: always here, the only navigation on phones. */}
+        <section className="p-6" aria-labelledby="lab-index-title">
+          <h2 id="lab-index-title" className="mb-3 text-[11px] tracking-[0.12em] text-dim">
+            INDEX
+          </h2>
+          <ol className="border-t border-line">
+            {sections.map((section, i) => (
+              <li key={section.id}>
+                {/* "group" lets the spans inside react to the link's hover. */}
+                <Link
+                  to={`${base}/${section.id}`}
+                  aria-current={active?.id === section.id}
+                  className="group grid grid-cols-[4rem_12rem_1fr] border-b border-line py-2 no-underline aria-[current=true]:bg-ink aria-[current=true]:text-paper max-md:grid-cols-[2.5rem_1fr]"
+                >
+                  <span className={indexDim}>{String(i + 1).padStart(2, '0')}</span>
+                  <span>{section.title}</span>
+                  <span className={`${indexDim} max-md:col-start-2`}>{section.note}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </section>
 
-        {effects && <RackScene
-            base={base}
-            activeId={active?.id}
-            reducedMotion={reducedMotion}
-          />}
-      </main>
+        <footer className="px-6 pt-4 pb-8 text-xs text-dim">
+          <a href={site.links.blog}>blog</a> / <a href={site.links.github}>github</a> /{' '}
+          <Link to="/">old site</Link>
+        </footer>
 
-      {/* The plain index: always here, the only navigation on phones. */}
-      <section className="lab-index" aria-labelledby="lab-index-title">
-        <h2 id="lab-index-title">INDEX</h2>
-        <ol>
-          {sections.map((section, i) => (
-            <li key={section.id}>
-              <Link to={`${base}/${section.id}`} aria-current={active?.id === section.id}>
-                <span className="index-num">{String(i + 1).padStart(2, '0')}</span>
-                <span className="index-name">{section.title}</span>
-                <span className="index-note">{section.note}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <footer className="lab-footer">
-        <a href={site.links.blog}>blog</a> / <a href={site.links.github}>github</a> /{' '}
-        <Link to="/">old site</Link>
-      </footer>
-
-      {active && <LabWindow key={active.id} section={active} onClose={() => navigate(base)} />}
-      {sectionId && !active && (
-        <p className="lab-missing" role="status">
-          No unit called "{sectionId}". <Link to={base}>Back to the rack</Link>.
-        </p>
-      )}
-    </div>
+        {/* AnimatePresence lets a window play its exit animation before it's
+            removed. mode="wait": the old window leaves before the new one comes. */}
+        <AnimatePresence mode="wait">
+          {active && <LabWindow key={active.id} section={active} onClose={() => navigate(base)} />}
+        </AnimatePresence>
+        {sectionId && !active && (
+          <p role="status" className="fixed bottom-4 left-4 border border-ink bg-panel px-3 py-2">
+            No unit called "{sectionId}". <Link to={base}>Back to the rack</Link>.
+          </p>
+        )}
+      </div>
+    </MotionConfig>
   )
 }
 
-// true when the reader asked their system for less motion. Updates live if
-// they change the setting while the page is open.
-function usePrefersReducedMotion() {
-  const query = '(prefers-reduced-motion: reduce)'
-  const [reduced, setReduced] = useState(() => window.matchMedia(query).matches)
-  useEffect(() => {
-    const media = window.matchMedia(query)
-    const onChange = () => setReduced(media.matches)
-    media.addEventListener('change', onChange)
-    return () => media.removeEventListener('change', onChange)
-  }, [])
-  return reduced
-}
+// Dim text in an index row that brightens with its row (hovered or current).
+const indexDim = 'text-dim group-hover:text-inherit group-aria-[current=true]:text-inherit'

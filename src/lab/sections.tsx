@@ -9,6 +9,12 @@ import { posts } from '../content/posts'
 import { projects } from '../content/projects'
 import { setup } from '../content/setup'
 
+// Tailwind classes shared by the lists inside the windows.
+const heading = 'mb-3 text-[11px] tracking-[0.12em] text-dim'
+const list = 'border-t border-line'
+const row = 'grid grid-cols-[auto_1fr] gap-x-4 border-b border-line py-2'
+const note = 'col-span-full text-dim'
+
 export type Section = {
   id: string
   title: string
@@ -36,21 +42,21 @@ export const sections: Section[] = [
     kind: 'switch',
     height: 1,
     body: () => (
-      <>
+      <div className="space-y-5">
         {setup.map((group) => (
           <section key={group.heading}>
-            <h3>{group.heading}</h3>
-            <ul className="index">
+            <h3 className={heading}>{group.heading.toUpperCase()}</h3>
+            <ul className={list}>
               {group.items.map((item) => (
-                <li key={item.name}>
-                  <span className="index-name">{item.name}</span>
-                  <span className="index-note">{item.note}</span>
+                <li key={item.name} className={row}>
+                  <span>{item.name}</span>
+                  <span className={note}>{item.note}</span>
                 </li>
               ))}
             </ul>
           </section>
         ))}
-      </>
+      </div>
     ),
   },
   {
@@ -60,15 +66,15 @@ export const sections: Section[] = [
     kind: 'server',
     height: 4,
     body: () => (
-      <ul className="index">
+      <ul className={list}>
         {projects.map((project, i) => (
-          <li key={project.name}>
-            <span className="index-num">{String(i + 1).padStart(2, '0')}</span>
-            <span className="index-name">{project.name}</span>
-            <span className="index-note">
+          <li key={project.name} className={row}>
+            <span className="text-dim">{String(i + 1).padStart(2, '0')}</span>
+            <span>{project.name}</span>
+            <span className={note}>
               {project.summary}{' '}
               {project.links?.map((link) => (
-                <a key={link.url} href={link.url}>
+                <a key={link.url} href={link.url} className="mr-2">
                   [{link.label}]
                 </a>
               ))}
@@ -85,14 +91,14 @@ export const sections: Section[] = [
     kind: 'storage',
     height: 2,
     body: () => (
-      <ul className="index">
+      <ul className={list}>
         {[...posts].reverse().map((post) => (
-          <li key={post.url}>
-            <span className="index-num">{post.date}</span>
-            <span className="index-name">
+          <li key={post.url} className={row}>
+            <span className="text-dim">{post.date}</span>
+            <span>
               <a href={post.url}>{post.title}</a>
             </span>
-            <span className="index-note">{post.description}</span>
+            <span className={note}>{post.description}</span>
           </li>
         ))}
       </ul>

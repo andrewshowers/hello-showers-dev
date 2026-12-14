@@ -93,7 +93,7 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
 
     // --- Renderer -------------------------------------------------------------
     const renderer = new THREE.WebGLRenderer()
-    renderer.domElement.className = 'rack-gl'
+    renderer.domElement.className = 'absolute top-0 left-0'
     renderer.domElement.setAttribute('aria-hidden', 'true')
     container.prepend(renderer.domElement)
 
@@ -362,7 +362,9 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
       needsDraw = true
     }
     resize()
-    const sizes = new ResizeObserver(resize)
+    // Resize on the next frame, not inside the observer's callback: changing
+    // sizes inside it can trigger a "ResizeObserver loop" warning.
+    const sizes = new ResizeObserver(() => requestAnimationFrame(resize))
     sizes.observe(container)
     // A pixel-ratio change without a size change (dragging the window to
     // another screen) doesn't trigger the ResizeObserver, so listen for it too.
@@ -594,15 +596,17 @@ export function RackScene({ base, activeId, reducedMotion }: Props) {
   }, [navigate, base, reducedMotion, generation])
 
   return (
-    <div ref={containerRef} className="rack">
+    <div ref={containerRef} className="relative overflow-hidden border-l border-line select-none max-md:hidden">
       {/* The canvas gets inserted here, before the overlay. */}
-      <div ref={focusRef} className="rack-focus" hidden />
-      <nav className="rack-labels" aria-label="Rack">
+      <div ref={focusRef} className="rack-focus pointer-events-none absolute top-0 left-0" hidden />
+      <nav className="pointer-events-none absolute inset-0" aria-label="Rack">
         {sections.map((section) => (
           <Link
             key={section.id}
             to={`${base}/${section.id}`}
-            className="rack-label"
+            // "rack-label" is only a marker the mouse code looks for; data-on
+            // is set by the animation loop when the unit is lit.
+            className="rack-label pointer-events-auto absolute top-0 left-0 bg-paper px-1.5 text-[11px] tracking-[0.1em] whitespace-nowrap text-dim no-underline data-[on=true]:bg-ink data-[on=true]:text-paper"
             ref={(el) => {
               if (el) labelRefs.current.set(section.id, el)
               else labelRefs.current.delete(section.id)
