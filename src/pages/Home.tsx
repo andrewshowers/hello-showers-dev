@@ -15,9 +15,9 @@ export function Home() {
         <h1>Hi, I'm {site.name.split(' ')[0]}.</h1>
         <p className="lead">{site.tagline}</p>
         <p>
-          {/* TODO(Andrew): a few sentences: what you do, what you're into, what this site is for. */}
-          TODO: a short introduction. For now, the <Link to="/projects">projects</Link> and{' '}
-          <Link to="/writing">writing</Link> pages are the best place to start.
+          I'm a big believer in personal projects and in doing things "without a reason." Some of
+          the best things I've learned came from building something just because I was curious.
+          This site is <Link to="/projects">one of them</Link>.
         </p>
       </section>
 

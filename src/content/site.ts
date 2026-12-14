@@ -3,8 +3,7 @@
 
 export const site = {
   name: 'Andrew Showers',
-  // TODO(Andrew): one line about yourself, shown under your name on the home page.
-  tagline: 'TODO: one line about who I am and what I do.',
+  tagline: "I'm a software engineer and a chronic project starter.",
   links: {
     github: 'https://github.com/andrewshowers',
     blog: 'https://blog.showers.dev',

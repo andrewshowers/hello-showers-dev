@@ -1,17 +1,17 @@
 import { site } from '../content/site'
-import { uses } from '../content/uses'
+import { setup } from '../content/setup'
 
-export function Uses() {
+export function Setup() {
   return (
     <>
-      <title>{`Uses · ${site.name}`}</title>
-      <h1>Uses</h1>
+      <title>{`Setup · ${site.name}`}</title>
+      <h1>Setup</h1>
       <p>The hardware and tools I work with.</p>
 
-      {uses.map((group) => (
+      {setup.map((group) => (
         <section key={group.heading}>
           <h2>{group.heading}</h2>
-          <dl className="uses">
+          <dl className="setup">
             {group.items.map((item) => (
               <div key={item.name}>
                 <dt>{item.name}</dt>

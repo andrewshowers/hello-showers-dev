@@ -1,11 +1,11 @@
-// The Uses page: hardware and tools, in groups.
+// The Setup page: hardware and tools, in groups.
 
-export type UsesGroup = {
+export type SetupGroup = {
   heading: string
   items: { name: string; note: string }[]
 }
 
-export const uses: UsesGroup[] = [
+export const setup: SetupGroup[] = [
   {
     heading: 'Homelab',
     items: [
@@ -21,7 +21,7 @@ export const uses: UsesGroup[] = [
       { name: 'React + Vite + TypeScript', note: 'The pages, and the tools that build them.' },
       { name: 'Supabase', note: 'Database and sign-in (coming with the guestbook).' },
       { name: 'Cloudflare Workers', note: 'Hosting, deployed on every push to GitHub.' },
-      { name: 'Claude Code', note: 'The AI that helped write it.' },
+      { name: 'Claude Code', note: 'My AI pair programmer.' },
     ],
   },
 ]

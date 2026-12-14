@@ -1,0 +1,36 @@
+# CLAUDE.md
+
+Andrew's personal site (hello.showers.dev), built in small, tagged milestones
+as a worked example for beginners learning to build with React, Supabase,
+Cloudflare and AI tools. Write code and comments a beginner can follow.
+
+## Running it
+
+- Node 24 (`.nvmrc`). In Claude Code's shell nvm's Node 22 comes first on
+  `PATH`; prepend `~/.nvm/versions/node/v24.24.0/bin` (the `cf` CLI needs
+  Node >= 22.23).
+- `npm run dev` (http://localhost:5173), `npm run typecheck`, `npm run lint`,
+  `npm run build`.
+- Deploys: GitHub Actions (`.github/workflows/deploy.yml`) on every push to
+  `main`, with `npx cf deploy`. Cloudflare config is `cloudflare.config.ts`
+  (the Cloudflare Vite plugin no longer reads `wrangler.jsonc`).
+
+## Rules
+
+- **A push to `main` publishes the site.** Commit locally as you like; ask
+  Andrew before every push, saying what would go live.
+- Commits: real-name identity (global git config), `TZ=UTC` (`.envrc` and
+  `.claude/settings.json` set it). No AI attribution lines.
+- Pre-commit hooks (gitleaks, a private denylist, image metadata stripping)
+  must pass. Never use `--no-verify`.
+- **Content rule:** keep it broad. No employer or team name, no location or
+  time zone (no live local clock), nothing about home security, no
+  travel timing. Homelab details stay high level, as on the blog.
+- Secrets never go in the repo or the chat. The Supabase publishable key is
+  public by design; the secret key is never used here.
+
+## Milestones
+
+Tags: `01-scaffold`, `02-pages`. Next: finish 3 (custom domain
+`hello.showers.dev`, README), the redesign, 4 Supabase sign-in and the
+guestbook, 5 Row Level Security, 6 likes and comments, 7 polish.

@@ -1,4 +1,5 @@
 import { site } from '../content/site'
+import { values } from '../content/values'
 
 export function About() {
   return (
@@ -6,8 +7,12 @@ export function About() {
       <title>{`About · ${site.name}`}</title>
       <h1>About</h1>
 
-      {/* TODO(Andrew): your story. Keep it to what you'd say to someone you just met. */}
-      <p>TODO: who I am, what I work on, and how I got into this.</p>
+      <h2>What I care about</h2>
+      {values.map((value) => (
+        <p key={value.title}>
+          <strong>{value.title}.</strong> {value.text}
+        </p>
+      ))}
 
       <h2>Teaching</h2>
       <p>
@@ -16,6 +21,9 @@ export function About() {
         <a href={site.links.source}>source code</a> is built in small steps, each one tagged, so
         you can see how it came together.
       </p>
+
+      <h2>Off the keyboard</h2>
+      <p>Huh? What's that?</p>
 
       <h2>Elsewhere</h2>
       <ul>

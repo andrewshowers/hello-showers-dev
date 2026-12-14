@@ -4,7 +4,7 @@ import { About } from './pages/About'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
 import { Projects } from './pages/Projects'
-import { Uses } from './pages/Uses'
+import { Setup } from './pages/Setup'
 import { Writing } from './pages/Writing'
 
 // Which page to show for which URL. Every route is inside <Layout>, so every
@@ -17,7 +17,7 @@ export default function App() {
         <Route path="about" element={<About />} />
         <Route path="projects" element={<Projects />} />
         <Route path="writing" element={<Writing />} />
-        <Route path="uses" element={<Uses />} />
+        <Route path="setup" element={<Setup />} />
         {/* "*" matches anything not listed above. */}
         <Route path="*" element={<NotFound />} />
       </Route>
