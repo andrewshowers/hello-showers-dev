@@ -12,6 +12,7 @@ import { About } from './About'
 import { posts } from '../content/posts'
 import { projects } from '../content/projects'
 import { setup } from '../content/setup'
+import { LazyGuestbook } from './LazyGuestbook'
 
 // Tailwind classes shared by the lists inside the windows.
 const heading = 'mb-3 text-[11px] tracking-[0.12em] text-dim uppercase'
@@ -151,10 +152,10 @@ export const sections: Section[] = [
   {
     id: 'guestbook',
     title: 'Guestbook',
-    note: 'coming soon',
+    note: 'sign in and say hi',
     kind: 'blank',
     height: 2,
-    body: () => <p>Not plugged in yet. Sign-in and the guestbook arrive with Supabase.</p>,
+    body: () => <LazyGuestbook />,
   },
 ]
 

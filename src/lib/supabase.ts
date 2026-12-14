@@ -10,4 +10,10 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = 'https://mluvcaqjphtgvqnzttob.supabase.co'
 const supabasePublishableKey = 'sb_publishable_hA2W-6WQmrAl7aqBk82E9Q_sIDlZve3'
 
-export const supabase = createClient(supabaseUrl, supabasePublishableKey)
+export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
+  auth: {
+    // PKCE: after signing in, GitHub sends the visitor back with a one-time
+    // code, not the login itself, so the address bar never holds a token.
+    flowType: 'pkce',
+  },
+})
