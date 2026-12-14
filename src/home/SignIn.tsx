@@ -85,9 +85,8 @@ export function SignIn({ onError }: { onError: (message: string) => void }) {
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="[0-9]{6}"
-            maxLength={6}
             // Keep digits only, so a pasted "123 456" still works.
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
           />
         </label>
         <div className="flex flex-wrap gap-3">

@@ -33,35 +33,49 @@ export default function Comments({ itemId }: { itemId: string }) {
   // The comment being edited, if any.
   const [editing, setEditing] = useState<number | null>(null)
 
-  // Load the comments again, after saving or deleting.
-  const load = async () => {
-    const { data, error } = await supabase
-      .from('comments')
-      .select(columns)
-      .eq('item_id', itemId)
-      .order('created_at')
-    if (error) setError(`Couldn't load comments: ${error.message}`)
-    else setComments(data)
+  const [revision, setRevision] = useState(0)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  // Opening, retrying and refreshing after a change all use the same query.
+  const refresh = () => {
+    setLoadFailed(false)
+    setRevision((n) => n + 1)
   }
-  // Load them when the window opens (oldest first, like a conversation).
+
   useEffect(() => {
+    let current = true
     supabase
       .from('comments')
       .select(columns)
       .eq('item_id', itemId)
       .order('created_at')
+      .order('id')
       .then(({ data, error }) => {
-        if (error) setError(`Couldn't load comments: ${error.message}`)
-        else setComments(data)
+        if (!current) return
+        if (error) {
+          if (import.meta.env.DEV) console.error(error)
+          setLoadFailed(true)
+        } else setComments(data)
       })
-  }, [itemId])
+    return () => {
+      current = false
+    }
+  }, [itemId, revision])
+
+  const saved = (message: string) => {
+    setNotice(message)
+    refresh()
+  }
 
   const remove = async (comment: Comment) => {
     if (!window.confirm('Delete your comment?')) return
     setError('')
     const { error } = await supabase.from('comments').delete().eq('id', comment.id)
-    if (error) setError(`Couldn't delete: ${error.message}`)
-    else await load()
+    if (error) {
+      if (import.meta.env.DEV) console.error(error)
+      setError("Couldn't delete your comment. Try again.")
+    } else saved('Comment deleted.')
   }
 
   return (
@@ -74,20 +88,28 @@ export default function Comments({ itemId }: { itemId: string }) {
         </p>
       )}
 
+      <span role="status" className="sr-only">{notice}</span>
+      {loadFailed && (
+        <div role="alert">
+          Couldn't load comments.{' '}
+          <button type="button" className={button} onClick={refresh}>Retry loading comments</button>
+        </div>
+      )}
+
       {comments === undefined ? (
-        error ? null : <p role="status" className="text-dim">Loading comments…</p>
+        loadFailed ? null : <p role="status" className="text-dim">Loading comments…</p>
       ) : comments.length === 0 ? (
         <p className="text-dim">No comments yet.</p>
       ) : (
         <ul className="border-t border-line">
           {comments.map((comment) => (
             <li key={comment.id} className="border-b border-line py-3 wrap-anywhere">
-              {editing === comment.id && session ? (
+              {editing === comment.id && session && session.user.id === comment.user_id ? (
                 <CommentForm
                   session={session}
                   itemId={itemId}
                   editing={comment}
-                  onDone={async () => { setEditing(null); await load() }}
+                  onDone={() => { setEditing(null); saved('Comment updated.') }}
                   onCancel={() => setEditing(null)}
                   onError={setError}
                 />
@@ -98,7 +120,9 @@ export default function Comments({ itemId }: { itemId: string }) {
                       <span aria-hidden="true" className="text-dim">&gt; </span>{comment.name}
                     </span>
                     <span className="text-dim">
-                      {comment.created_at.slice(0, 10)}
+                      <time dateTime={comment.created_at}>
+                        {new Date(comment.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+                      </time>
                       {comment.updated_at && ' (edited)'}
                     </span>
                   </p>
@@ -126,7 +150,7 @@ export default function Comments({ itemId }: { itemId: string }) {
       {session === undefined ? null : session ? (
         <>
           <SignedInAs session={session} />
-          <CommentForm session={session} itemId={itemId} onDone={load} onError={setError} />
+          <CommentForm key={session.user.id} session={session} itemId={itemId} onDone={() => saved('Comment posted.')} onError={setError} />
         </>
       ) : (
         // The post's only sign-in form: the like button above jumps here.
@@ -151,7 +175,7 @@ function CommentForm({
   session: Session
   itemId: string
   editing?: Comment
-  onDone: () => Promise<void>
+  onDone: () => void
   onCancel?: () => void
   onError: (message: string) => void
 }) {
@@ -169,9 +193,12 @@ function CommentForm({
       ? await supabase.from('comments').update(values).eq('id', editing.id)
       : await supabase.from('comments').insert({ ...values, item_id: itemId })
     setBusy(false)
-    if (error) return onError(`Couldn't save: ${error.message}`)
+    if (error) {
+      if (import.meta.env.DEV) console.error(error)
+      return onError("Couldn't save your comment. Try again.")
+    }
     if (!editing) setMessage('')
-    await onDone()
+    onDone()
   }
 
   const blank = name.trim() === '' || message.trim() === ''
