@@ -97,9 +97,20 @@ cache.
 ## The guestbook (and keeping strangers honest)
 
 The guestbook is the first part of the site that strangers can write to,
-which is exactly where things get interesting. Visitors sign in with GitHub
-through [Supabase](https://supabase.com), then leave one message they can
-edit or delete later.
+which is exactly where things get interesting. Visitors sign in through
+[Supabase](https://supabase.com), with GitHub or with their email, then leave
+one message they can edit or delete later.
+
+Email sign-in has no passwords. Supabase emails a 6-digit code and a link,
+and either one signs you in. Supabase's built-in email is only meant for
+testing, so the real emails go out through [Resend](https://resend.com) from
+`noreply@hello.showers.dev`. Setting that up was all dashboard work, no code:
+add the domain in Resend, put its DNS records in Cloudflare (Resend can add
+them for you through Cloudflare, no copying by hand), make a send-only API
+key, and paste it into Supabase's SMTP settings. The key lives in Supabase,
+never in this repo. If you sign in by email with the same address as your
+GitHub account, Supabase treats you as the same person, so you still get one
+entry.
 
 The browser talks to the database directly, using the keys in
 [`src/lib/supabase.ts`](src/lib/supabase.ts). Those keys are public on
@@ -126,7 +137,7 @@ Each finished milestone has a git tag, so you can see the code as it was then
 1. **Scaffold** (`01-scaffold`): a Vite + React + TypeScript starter, set up to deploy on Cloudflare
 2. **Pages** (`02-pages`): pages and routing, real content
 3. **Custom domain** (`03-domain`): the site at hello.showers.dev, deployed by GitHub Actions
-4. Supabase: sign-in and the guestbook (GitHub sign-in is live; email sign-in is next)
+4. **Guestbook** (`04-guestbook`): Supabase sign-in (GitHub or email) and the guestbook
 5. Row Level Security: who can read and write what
 6. Likes and comments
 7. Polish: CI checks, preview deploys, this README as a walkthrough
