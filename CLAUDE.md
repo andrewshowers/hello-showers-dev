@@ -45,4 +45,6 @@ ASCII rack (`RackScene.tsx`, a three.js scene drawn by a custom shader) with
 a window per section at `/<section>` and per item at `/<section>/<item>`.
 Content stays in `src/content`. Tailwind v4 (`src/index.css`), Motion,
 JetBrains Mono. Respect reduced motion, keep it keyboard accessible, and
-keep the plain index working with effects off and on phones.
+keep the plain index working with effects off and on phones. Phones load
+three.js only when the visitor opens "How the rack works" (`RackGuide.tsx`);
+rack settings live in `rackOptions.ts` so the index doesn't import three.js.
