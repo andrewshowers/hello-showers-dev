@@ -8,7 +8,7 @@ export type Value = {
 export const values: Value[] = [
   {
     title: 'Stay curious',
-    text: 'Most of my projects start with "I wonder if I could…" and end a few weekends (and a few rabbit holes) later. It\'s also how I ended up with a server rack at home.',
+    text: 'Most of my projects start with "I wonder if I could…" Some end a weekend later. Some are still going. It\'s also how I ended up with a server rack at home.',
   },
   {
     title: 'Make the right thing easy',
