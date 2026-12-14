@@ -1,8 +1,14 @@
 // "What I care about" on the About page.
+//
+// This file is .tsx, not .ts, so a value's text can include JSX, like the
+// link to the guestbook below. Most entries are just a string.
+
+import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 
 export type Value = {
   title: string
-  text: string
+  text: ReactNode
 }
 
 export const values: Value[] = [
@@ -20,6 +26,12 @@ export const values: Value[] = [
   },
   {
     title: 'A healthy dose of paranoia',
-    text: "It's not paranoia if they really are scanning your ports (they are). Nothing is ever 100% secure, but \"annoying\" is often enough. And if you don't use a password manager, I'd love to chat about leveling up your personal security.",
+    text: (
+      <>
+        It's not paranoia if they really are scanning your ports (they are). Nothing is ever 100%
+        secure, but "annoying" is often enough. And if you don't use a password manager, come find
+        me in the <Link to="/guestbook">guestbook</Link> and I'll talk you into one.
+      </>
+    ),
   },
 ]
