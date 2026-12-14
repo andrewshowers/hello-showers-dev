@@ -105,7 +105,6 @@ function LikeButton({ itemId, session, signInBelow }: {
     <div className="my-4 space-y-3 border-t border-line pt-4">
       <button
         type="button"
-        aria-label={count === undefined ? 'Like' : `${liked ? 'Liked' : 'Like'}, ${count} total`}
         aria-pressed={liked}
         disabled={busy || count === undefined}
         onClick={toggle}
@@ -113,9 +112,9 @@ function LikeButton({ itemId, session, signInBelow }: {
       >
         {/* An ASCII heart, in the site's [bracket] style. Liked or not shows
             in the button's colours (aria-pressed), not the heart. */}
-        <span aria-hidden="true">[&lt;3] </span>
+        <span aria-hidden="true" className="before:content-['[<3]']" />{' '}
         {liked ? 'Liked' : 'Like'}
-        {count !== undefined && <span className="ml-2 text-xs">{count}</span>}
+        {count !== undefined && <span className="ml-2 text-xs"> {count}<span className="sr-only"> total</span></span>}
       </button>
       <span role="status" className="sr-only">{notice}</span>
       {loadFailed && (
