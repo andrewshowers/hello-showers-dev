@@ -120,9 +120,8 @@ export default function Comments({ itemId }: { itemId: string }) {
                       <span aria-hidden="true" className="text-dim">&gt; </span>{comment.name}
                     </span>
                     <span className="text-dim">
-                      <time dateTime={comment.created_at}>
-                        {new Date(comment.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-                      </time>
+                      {/* The date only, as YYYY-MM-DD, like the guestbook. */}
+                      <time dateTime={comment.created_at}>{comment.created_at.slice(0, 10)}</time>
                       {comment.updated_at && ' (edited)'}
                     </span>
                   </p>

@@ -209,6 +209,22 @@ post to make sure I land back in the right window.
    The deploy workflow runs tests on a separate database and leaves the
    hosted one alone.
 
+   The simplest way is `npx supabase db push`. Run `npx supabase link`
+   once first (it asks for the database password). `db push` applies any
+   migrations the hosted database hasn't run yet and records each one under
+   its file's version, so the history and the files stay in step.
+
+   I've been applying them through a migration tool instead (Claude's
+   Supabase connection). That also records the migration, but under its own
+   version number, the time it ran. If that number differs from the file's,
+   rename the file to match (for example `20261214205236_…` became
+   `20261214205701_…`), or Supabase will think the file is a different
+   migration that hasn't run yet.
+
+   Don't paste a migration into the dashboard's SQL Editor. That runs the
+   SQL but records nothing in the migration history, and no rename fixes
+   that: Supabase will still think the migration hasn't run.
+
 ## Milestones
 
 Each finished milestone has a git tag, so you can see the code as it was then
