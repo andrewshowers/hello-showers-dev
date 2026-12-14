@@ -31,9 +31,13 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
 
 ## Milestones
 
-Tags: `01-scaffold`, `02-pages`. Next: finish 3 (custom domain
-`hello.showers.dev`, README), the redesign, 4 Supabase sign-in and the
-guestbook, 5 Row Level Security, 6 likes and comments, 7 polish.
+Tags: `01-scaffold`, `02-pages`, `03-domain` (custom domain and the
+redesign). Next: 4 Supabase sign-in and the guestbook, 5 Row Level
+Security, 6 likes and comments, 7 polish.
+
+The domain is attached in the Cloudflare dashboard (the Worker's Domains
+tab), not in `cloudflare.config.ts`: the CI token can't change domains.
+workers.dev and preview URLs are off.
 
 The redesign is one page, `src/home`: the
 ASCII rack (`RackScene.tsx`, a three.js scene drawn by a custom shader) with
