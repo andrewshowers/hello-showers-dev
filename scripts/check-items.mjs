@@ -14,7 +14,11 @@ const expected = [
 const result = execFileSync('supabase', ['db', 'query', 'select id, kind from public.items', '-o', 'json'], {
   encoding: 'utf8',
 })
-const { rows } = JSON.parse(result)
+// Usually the CLI prints a plain list of rows. When it notices it's being run
+// by an AI coding agent, it wraps them as { rows: [...], warning: ... }
+// instead, so accept both.
+const parsed = JSON.parse(result)
+const rows = Array.isArray(parsed) ? parsed : parsed.rows
 const byId = (a, b) => a.id.localeCompare(b.id)
 deepStrictEqual(rows.sort(byId), expected.sort(byId), 'Check the items migration against src/content')
 console.log(`All ${rows.length} posts and projects match public.items.`)
