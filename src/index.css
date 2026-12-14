@@ -60,15 +60,16 @@
   }
 
   /* Plain text inside a window (the About section is written as ordinary
-     HTML), styled by tag so it doesn't need classes on every element. */
-  .window-content h2 {
+     HTML), styled by tag so it doesn't need classes on every element.
+     Headings in a window are h3: the window's title is its h2. */
+  .window-content h3 {
     margin: 1.25rem 0 0.4rem;
     font-size: 11px;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--color-dim);
   }
-  .window-content h2:first-child {
+  .window-content h3:first-child {
     margin-top: 0;
   }
   .window-content p {

@@ -63,23 +63,31 @@ export function Home() {
         </title>
 
         <header className="flex items-baseline gap-8 border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
-          <Link to="/" className="no-underline">
-            {site.name.toUpperCase()}
+          {/* Capitals come from CSS ("uppercase"), not the text itself: some
+              screen readers spell out words typed in capitals, letter by letter. */}
+          <Link to="/" className="uppercase no-underline">
+            {site.name}
           </Link>
-          <span className="text-dim">SOFTWARE ENGINEER</span>
+          <span className="text-dim uppercase">Software engineer</span>
+          {/* A toggle: aria-pressed tells screen readers whether it's on. */}
           <button
             type="button"
             onClick={() => setEffects((on) => !on)}
-            className="ml-auto text-dim hover:text-ink max-md:hidden"
+            aria-pressed={effects}
+            aria-keyshortcuts="Escape"
+            className="ml-auto text-dim uppercase hover:text-ink max-md:hidden"
           >
-            [ESC] EFFECTS {effects ? 'ON' : 'OFF'}
+            <span aria-hidden="true">[Esc] </span>Effects{' '}
+            <span aria-hidden="true">{effects ? 'on' : 'off'}</span>
           </button>
         </header>
 
         {/* Intro on the left, rack on the right. Phones: intro only. */}
         <main className="grid min-h-[min(80vh,760px)] grid-cols-[minmax(18rem,2fr)_3fr] border-b border-line p-0 max-md:block max-md:min-h-0">
           <section className="max-w-[34rem] self-center px-6 py-8">
-            <p className="text-xs text-dim">// hello.showers.dev</p>
+            <p className="text-xs text-dim">
+              <span aria-hidden="true">// </span>hello.showers.dev
+            </p>
             <h1 className="mt-2 mb-4 text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.15] font-medium tracking-[-0.02em]">
               {site.tagline}
             </h1>
@@ -88,7 +96,7 @@ export function Home() {
               of the best things I've learned came from building something just because I was
               curious. This site is one of them.
             </p>
-            <p className="mt-4 text-xs text-dim max-md:hidden">-&gt; Click a unit in the rack to open it.</p>
+            <p className="mt-4 text-xs text-dim max-md:hidden"><span aria-hidden="true">-&gt; </span>Click a unit in the rack to open it.</p>
           </section>
 
           {/* No rack on phones: not drawn, and its file never downloaded. */}
@@ -105,8 +113,8 @@ export function Home() {
 
         {/* The plain index: always here, the only navigation on phones. */}
         <section className="p-6" aria-labelledby="index-title">
-          <h2 id="index-title" className="mb-3 text-[11px] tracking-[0.12em] text-dim">
-            INDEX
+          <h2 id="index-title" className="mb-3 text-[11px] tracking-[0.12em] text-dim uppercase">
+            Index
           </h2>
           <ol className="border-t border-line">
             {sections.map((section, i) => (
@@ -143,7 +151,6 @@ export function Home() {
               path={`/${active.id}`}
               onClose={() => navigate('/')}
               bounds={screen}
-              childOpen={Boolean(item)}
             >
               {active.body(sectionPath, item?.id)}
             </Window>

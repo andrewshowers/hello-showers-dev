@@ -14,7 +14,7 @@ import { projects } from '../content/projects'
 import { setup } from '../content/setup'
 
 // Tailwind classes shared by the lists inside the windows.
-const heading = 'mb-3 text-[11px] tracking-[0.12em] text-dim'
+const heading = 'mb-3 text-[11px] tracking-[0.12em] text-dim uppercase'
 const list = 'border-t border-line'
 const row = 'grid grid-cols-[auto_1fr] gap-x-4 border-b border-line py-2'
 const note = 'col-span-full text-dim'
@@ -59,7 +59,7 @@ export const sections: Section[] = [
       <div className="space-y-5">
         {setup.map((group) => (
           <section key={group.heading}>
-            <h3 className={heading}>{group.heading.toUpperCase()}</h3>
+            <h3 className={heading}>{group.heading}</h3>
             <ul className={list}>
               {group.items.map((item) => (
                 <li key={item.name} className={row}>
@@ -93,7 +93,9 @@ export const sections: Section[] = [
               <span className="text-dim group-hover:text-inherit group-aria-[current=true]:text-inherit">
                 {String(i + 1).padStart(2, '0')}
               </span>
-              <span>{project.name} -&gt;</span>
+              <span>
+                {project.name} <span aria-hidden="true">-&gt;</span>
+              </span>
               {/* Just the first sentence here; the project's window has it all. */}
               <span className={`${note} group-hover:text-inherit group-aria-[current=true]:text-inherit`}>
                 {project.summary.split('. ')[0]}.
@@ -112,7 +114,7 @@ export const sections: Section[] = [
           <p>{project.summary}</p>
           {project.links && (
             <>
-              <h2>Links</h2>
+              <h3>Links</h3>
               <ul className={list}>
                 {project.links.map((link) => (
                   <li key={link.url} className="border-b border-line py-2">

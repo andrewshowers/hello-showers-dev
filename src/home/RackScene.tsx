@@ -608,7 +608,7 @@ export function RackScene({ activeId, reducedMotion }: Props) {
             to={`/${section.id}`}
             // "rack-label" is only a marker the mouse code looks for; data-on
             // is set by the animation loop when the unit is lit.
-            className="rack-label pointer-events-auto absolute top-0 left-0 bg-paper px-1.5 text-[11px] tracking-[0.1em] whitespace-nowrap text-dim no-underline data-[on=true]:bg-ink data-[on=true]:text-paper"
+            className="rack-label pointer-events-auto uppercase absolute top-0 left-0 bg-paper px-1.5 text-[11px] tracking-[0.1em] whitespace-nowrap text-dim no-underline data-[on=true]:bg-ink data-[on=true]:text-paper"
             ref={(el) => {
               if (el) labelRefs.current.set(section.id, el)
               else labelRefs.current.delete(section.id)
@@ -619,7 +619,8 @@ export function RackScene({ activeId, reducedMotion }: Props) {
             onPointerEnter={() => (hoveredRef.current = section.id)}
             onPointerLeave={() => (hoveredRef.current = null)}
           >
-            -- {section.title.toUpperCase()}
+            <span aria-hidden="true">-- </span>
+            {section.title}
           </Link>
         ))}
       </nav>

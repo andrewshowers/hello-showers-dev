@@ -5,7 +5,7 @@
 // Motion (motion.dev) animates it in and out, and handles the dragging.
 
 import { motion, useDragControls } from 'motion/react'
-import { useEffect, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { PHONE, useMediaQuery } from './hooks'
 
 type Props = {
@@ -18,9 +18,6 @@ type Props = {
   // "detail" windows (a project, opened from the Projects window) open a
   // little to the right and lower, so the window they came from still shows.
   place?: 'main' | 'detail'
-  // For a section's window: whether one of its items has a window open. When
-  // that window closes, keyboard focus comes back here.
-  childOpen?: boolean
   children: ReactNode
 }
 
@@ -32,7 +29,7 @@ const placement = {
     'top-[calc(12vh+4rem)] left-[min(calc(clamp(1rem,22vw,30rem)+28rem),calc(100vw-31rem))] z-20 w-[min(30rem,calc(100vw-2rem))]',
 }
 
-export function Window({ title, path, onClose, bounds, place = 'main', childOpen, children }: Props) {
+export function Window({ title, path, onClose, bounds, place = 'main', children }: Props) {
   const ref = useRef<HTMLElement>(null)
   // Lets the title bar, and only the title bar, start a drag.
   const dragControls = useDragControls()
@@ -42,17 +39,22 @@ export function Window({ title, path, onClose, bounds, place = 'main', childOpen
   // Move keyboard focus into the window when it opens, so Tab continues there.
   // (Each window has its own `key` in Home.tsx, so a different section or item
   // opens a fresh window: focus moves again and the drag starts from 0.)
+  //
+  // When it closes, give focus back to whatever had it before (usually the
+  // link that opened it), so keyboard users carry on where they were instead
+  // of starting again from the top of the page.
+  //
+  // The opener is noted once, when the window first renders: by the time an
+  // effect runs, focus may already be in the window. (useState's starting
+  // value is worked out only once, then kept.)
+  const [opener] = useState(() => document.activeElement)
   useEffect(() => {
     ref.current?.focus()
-  }, [])
-
-  // When this window's item window closes, take focus back, so keyboard users
-  // carry on where they were instead of starting again from the top.
-  const hadChild = useRef(childOpen)
-  useEffect(() => {
-    if (hadChild.current && !childOpen) ref.current?.focus()
-    hadChild.current = childOpen
-  }, [childOpen])
+    return () => {
+      const lost = document.activeElement === document.body
+      if (lost && opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
+  }, [opener])
 
   const startDrag = (event: PointerEvent) => {
     if ((event.target as Element).closest('button')) return // the × isn't a handle
@@ -84,8 +86,8 @@ export function Window({ title, path, onClose, bounds, place = 'main', childOpen
         onPointerDown={startDrag}
         className="flex cursor-grab touch-none items-center gap-4 border-b border-ink py-1.5 pr-1.5 pl-3 select-none active:cursor-grabbing max-md:cursor-auto"
       >
-        <h2 id={titleId} className="text-xs font-medium tracking-[0.12em]">
-          {title.toUpperCase()}
+        <h2 id={titleId} className="text-xs font-medium tracking-[0.12em] uppercase">
+          {title}
         </h2>
         <span className="truncate text-xs text-dim">{path}</span>
         <button
