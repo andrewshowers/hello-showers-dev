@@ -10,6 +10,7 @@
     "preview": "npm run build && vite preview",
     "deploy": "cf deploy",
     "typecheck": "tsc -b",
+    "export:data": "bash scripts/export-data.sh",
     "test:browser": "playwright test",
     "test:db": "supabase db start && supabase test db && node scripts/check-items.mjs",
     "db:stop": "supabase stop"
