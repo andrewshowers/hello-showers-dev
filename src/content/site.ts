@@ -7,7 +7,7 @@ export const site = {
   headline: "Hi, I'm Andrew.",
   // The paragraph under it.
   intro: [
-    "I just love technology, and my homelab is my playground for learning things I'd never touch at work.",
+    'I think technology is pretty cool, and I enjoy the process (and pain) of hands-on learning.',
     'I\'m a big believer in personal projects and in doing things "without a reason." Some of the best things I\'ve learned came from building something just because I was curious. This site is one of them.',
   ],
   links: {

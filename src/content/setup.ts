@@ -9,7 +9,10 @@ export const setup: SetupGroup[] = [
   {
     heading: 'Homelab',
     items: [
-      { name: 'Main server', note: 'AMD Ryzen, 64 GB RAM, Intel Arc A380, ZFS on SSD and HDD. Runs Proxmox.' },
+      {
+        name: 'Main server',
+        note: 'An AMD Ryzen with 8 cores, 64 GB of RAM, an Intel Arc A380, and about 100 TB of spinning disk (plus some SSDs). Runs Proxmox, with about thirty containers and a few VMs.',
+      },
       { name: 'Backup server', note: 'An OptiPlex 3050 running Proxmox Backup Server.' },
       { name: 'Router and firewall', note: 'An OptiPlex 7040 running OPNsense.' },
       { name: 'Network', note: 'A managed PoE switch and one Wi-Fi 7 access point.' },

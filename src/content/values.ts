@@ -12,14 +12,14 @@ export const values: Value[] = [
   },
   {
     title: 'Make the right thing easy',
-    text: "Good intentions don't scale; good systems do. If I've done something by hand twice, I start wondering how to automate it.",
+    text: "Good intentions don't scale; good systems do, and not just in tech. Half of it is knowing yourself. I never get around to booking appointments, so I book the next one before I leave. Set it up once, and the right thing just happens.",
   },
   {
     title: 'Use AI well',
-    text: "AI is changing how we work faster than we can reflect on it. I use it a lot (this site included), and I want to use it well without losing what makes the work human.",
+    text: 'News flash: AI is fundamentally changing how we work. I use it a lot (this site included), and I want to use it well without losing the spark that makes my projects uniquely mine.',
   },
   {
-    title: 'Security is part of quality',
-    text: "Not a gate at the end. Most of what I know about it, I learned by running (and breaking) my own homelab.",
+    title: 'A healthy dose of paranoia',
+    text: "Nothing is ever fully secure, so I build like someone's going to try anyway. Most of what I know about security, I learned by running (and breaking) my own homelab.",
   },
 ]
