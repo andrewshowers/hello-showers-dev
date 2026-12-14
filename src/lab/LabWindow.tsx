@@ -1,20 +1,39 @@
 // PROTOTYPE (redesign, /lab route). A floating window you can drag by its
-// title bar and close with × or Esc. The window's URL is /lab/<id>, so the
-// back button, refresh and sharing a link all work.
+// title bar and close with × or Esc. Every window has its own URL
+// (/lab/projects, /lab/projects/homelab), so the back button, refresh and
+// sharing a link all work.
 //
 // Motion (motion.dev) animates it in and out, and handles the dragging.
 
 import { motion, useDragControls } from 'motion/react'
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { PHONE, useMediaQuery } from './hooks'
-import type { Section } from './sections'
 
 type Props = {
-  section: Section
+  title: string
+  // Shown in the title bar, e.g. "/projects/homelab".
+  path: string
   onClose: () => void
+  // An element covering the screen: the window can't be dragged past its edges.
+  bounds: RefObject<HTMLElement | null>
+  // "detail" windows (a project, opened from the Projects window) open a
+  // little to the right and lower, so the window they came from still shows.
+  place?: 'main' | 'detail'
+  // For a section's window: whether one of its items has a window open. When
+  // that window closes, keyboard focus comes back here.
+  childOpen?: boolean
+  children: ReactNode
 }
 
-export function LabWindow({ section, onClose }: Props) {
+// Where each kind of window opens. min() keeps a detail window on screen
+// when the browser is narrow.
+const placement = {
+  main: 'top-[12vh] left-[clamp(1rem,22vw,30rem)] w-[min(36rem,calc(100vw-2rem))]',
+  detail:
+    'top-[calc(12vh+4rem)] left-[min(calc(clamp(1rem,22vw,30rem)+28rem),calc(100vw-31rem))] z-20 w-[min(30rem,calc(100vw-2rem))]',
+}
+
+export function LabWindow({ title, path, onClose, bounds, place = 'main', childOpen, children }: Props) {
   const ref = useRef<HTMLElement>(null)
   // Lets the title bar, and only the title bar, start a drag.
   const dragControls = useDragControls()
@@ -22,25 +41,33 @@ export function LabWindow({ section, onClose }: Props) {
   const isPhone = useMediaQuery(PHONE)
 
   // Move keyboard focus into the window when it opens, so Tab continues there.
-  // (Lab gives each section's window its own `key`, so switching sections
+  // (Each window has its own `key` in Lab.tsx, so a different section or item
   // opens a fresh window: focus moves again and the drag starts from 0.)
   useEffect(() => {
     ref.current?.focus()
   }, [])
+
+  // When this window's item window closes, take focus back, so keyboard users
+  // carry on where they were instead of starting again from the top.
+  const hadChild = useRef(childOpen)
+  useEffect(() => {
+    if (hadChild.current && !childOpen) ref.current?.focus()
+    hadChild.current = childOpen
+  }, [childOpen])
 
   const startDrag = (event: PointerEvent) => {
     if ((event.target as Element).closest('button')) return // the × isn't a handle
     dragControls.start(event)
   }
 
-  const titleId = `lab-window-${section.id}`
+  const titleId = `lab-window${path.replaceAll('/', '-')}`
   return (
     <motion.section
       ref={ref}
       role="dialog"
       aria-labelledby={titleId}
       tabIndex={-1}
-      className="fixed top-[12vh] left-[clamp(1rem,22vw,30rem)] z-10 flex max-h-[76vh] w-[min(36rem,calc(100vw-2rem))] flex-col border border-ink bg-panel shadow-[8px_8px_0_rgb(0_0_0/0.6)] outline-none max-md:inset-0 max-md:max-h-none max-md:w-auto max-md:shadow-none"
+      className={`fixed z-10 flex max-h-[76vh] flex-col border border-ink bg-panel shadow-[8px_8px_0_rgb(0_0_0/0.6)] outline-none max-md:inset-0 max-md:max-h-none max-md:w-auto max-md:shadow-none ${placement[place]}`}
       // Fade and rise in, fade and drop out. With reduced motion turned on,
       // MotionConfig (in Lab.tsx) keeps the fade and skips the movement.
       initial={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -51,26 +78,27 @@ export function LabWindow({ section, onClose }: Props) {
       dragControls={dragControls}
       dragListener={false} // don't start a drag from anywhere in the window
       dragMomentum={false} // stop where it's dropped, don't glide on
+      dragConstraints={bounds} // stay inside the screen...
+      dragElastic={0} // ...with no stretching past the edge
     >
-      <title>{`${section.title} · Lab`}</title>
       <header
         onPointerDown={startDrag}
-        className="flex cursor-grab touch-none items-center select-none gap-4 border-b border-ink py-1.5 pr-1.5 pl-3 active:cursor-grabbing max-md:cursor-auto"
+        className="flex cursor-grab touch-none items-center gap-4 border-b border-ink py-1.5 pr-1.5 pl-3 select-none active:cursor-grabbing max-md:cursor-auto"
       >
         <h2 id={titleId} className="text-xs font-medium tracking-[0.12em]">
-          {section.title.toUpperCase()}
+          {title.toUpperCase()}
         </h2>
-        <span className="text-xs text-dim">/{section.id}</span>
+        <span className="truncate text-xs text-dim">{path}</span>
         <button
           type="button"
           onClick={onClose}
-          aria-label={`Close ${section.title}`}
-          className="ml-auto size-7 border border-line text-lg leading-none hover:bg-ink hover:text-panel"
+          aria-label={`Close ${title}`}
+          className="ml-auto size-7 shrink-0 border border-line text-lg leading-none hover:bg-ink hover:text-panel"
         >
           ×
         </button>
       </header>
-      <div className="window-content overflow-auto px-5 pt-4 pb-5">{section.body()}</div>
+      <div className="window-content overflow-auto px-5 pt-4 pb-5">{children}</div>
     </motion.section>
   )
 }

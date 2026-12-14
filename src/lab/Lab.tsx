@@ -2,12 +2,15 @@
 // rack you can click, floating windows for each section, and a plain index
 // underneath that works without any of the effects.
 //
-// Keys: Esc closes the open window; with no window open, Esc turns the
+// URLs: /lab/<section> opens a section's window; /lab/<section>/<item> also
+// opens an item's window beside it (a project, say). One section at a time.
+//
+// Keys: Esc closes the top window; with no window open, Esc turns the
 // effects (the 3D rack) off and on.
 
 import '@fontsource-variable/jetbrains-mono'
 import { AnimatePresence, MotionConfig } from 'motion/react'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { site } from '../content/site'
 import { PHONE, useMediaQuery, usePrefersReducedMotion } from './hooks'
@@ -24,8 +27,12 @@ const RackScene = lazy(() => import('./RackScene').then((m) => ({ default: m.Rac
 const base = '/lab'
 
 export function Lab() {
-  const { section: sectionId } = useParams()
+  const { section: sectionId, item: itemId } = useParams()
   const active = findSection(sectionId)
+  const item = active?.items?.find((it) => it.id === itemId)
+  const sectionPath = `${base}/${sectionId}`
+  // A full-screen box the windows can't be dragged out of.
+  const screen = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const reducedMotion = usePrefersReducedMotion()
   const isPhone = useMediaQuery(PHONE)
@@ -34,19 +41,23 @@ export function Lab() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (sectionId) navigate(base)
+      if (itemId) navigate(sectionPath)
+      else if (sectionId) navigate(base)
       else setEffects((on) => !on)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sectionId, navigate])
+  }, [sectionId, itemId, sectionPath, navigate])
+
+  // The browser tab's title names the top window, if one is open.
+  const top = item ?? active
 
   return (
     // MotionConfig: with "reduce motion" turned on in the reader's system,
     // Motion keeps fades but skips movement, for every animation inside.
     <MotionConfig reducedMotion="user">
       <div className="lab min-h-screen bg-paper font-mono text-sm/[1.55] text-ink">
-        <title>{`Lab · ${site.name}`}</title>
+        <title>{top ? `${top.title} · Lab` : `Lab · ${site.name}`}</title>
 
         <header className="flex items-baseline gap-8 border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
           <Link to={base} className="no-underline">
@@ -114,14 +125,49 @@ export function Lab() {
           <Link to="/">old site</Link>
         </footer>
 
+        <div ref={screen} className="pointer-events-none fixed inset-2" />
+
         {/* AnimatePresence lets a window play its exit animation before it's
             removed. mode="wait": the old window leaves before the new one comes. */}
         <AnimatePresence mode="wait">
-          {active && <LabWindow key={active.id} section={active} onClose={() => navigate(base)} />}
+          {active && (
+            <LabWindow
+              key={active.id}
+              title={active.title}
+              path={`/${active.id}`}
+              onClose={() => navigate(base)}
+              bounds={screen}
+              childOpen={Boolean(item)}
+            >
+              {active.body(sectionPath, item?.id)}
+            </LabWindow>
+          )}
         </AnimatePresence>
+        {/* The section's item window, on top of and beside the section's. */}
+        <AnimatePresence mode="wait">
+          {active && item && (
+            <LabWindow
+              key={`${active.id}/${item.id}`}
+              title={item.title}
+              path={`/${active.id}/${item.id}`}
+              onClose={() => navigate(sectionPath)}
+              bounds={screen}
+              place="detail"
+            >
+              {item.body()}
+            </LabWindow>
+          )}
+        </AnimatePresence>
+
         {sectionId && !active && (
           <p role="status" className="fixed bottom-4 left-4 border border-ink bg-panel px-3 py-2">
             No unit called "{sectionId}". <Link to={base}>Back to the rack</Link>.
+          </p>
+        )}
+        {active && itemId && !item && (
+          <p role="status" className="fixed bottom-4 left-4 border border-ink bg-panel px-3 py-2">
+            Nothing called "{itemId}" in {active.title}.{' '}
+            <Link to={sectionPath}>Back to {active.title}</Link>.
           </p>
         )}
       </div>

@@ -2,8 +2,12 @@
 // windows. Each one has its own URL (/lab/<id>), a place in the rack, and the
 // content shown inside its window. Content still comes from src/content, so
 // nothing is written twice.
+//
+// A section can also have items, each with its own window and URL
+// (/lab/projects/homelab). An item's window opens beside its section's.
 
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { About } from '../pages/About'
 import { posts } from '../content/posts'
 import { projects } from '../content/projects'
@@ -23,6 +27,16 @@ export type Section = {
   // What the rack draws for this section, and how tall it is in rack units (U).
   kind: 'patch' | 'switch' | 'server' | 'storage' | 'blank'
   height: number
+  // The window's content. `here` is the window's own URL, for links to its
+  // items; `openItem` is the id of the item whose window is open, if any.
+  body: (here: string, openItem?: string) => ReactNode
+  items?: Item[]
+}
+
+// Something inside a section that gets a window of its own.
+export type Item = {
+  id: string
+  title: string
   body: () => ReactNode
 }
 
@@ -65,24 +79,52 @@ export const sections: Section[] = [
     note: 'things I build without a reason',
     kind: 'server',
     height: 4,
-    body: () => (
+    // The list: one line per project. Each opens its own window.
+    body: (here, openItem) => (
       <ul className={list}>
         {projects.map((project, i) => (
-          <li key={project.name} className={row}>
-            <span className="text-dim">{String(i + 1).padStart(2, '0')}</span>
-            <span>{project.name}</span>
-            <span className={note}>
-              {project.summary}{' '}
-              {project.links?.map((link) => (
-                <a key={link.url} href={link.url} className="mr-2">
-                  [{link.label}]
-                </a>
-              ))}
-            </span>
+          <li key={project.id}>
+            {/* "group": the dim text brightens when the link is hovered. */}
+            <Link
+              to={`${here}/${project.id}`}
+              aria-current={openItem === project.id}
+              className={`${row} group no-underline aria-[current=true]:bg-ink aria-[current=true]:text-paper`}
+            >
+              <span className="text-dim group-hover:text-inherit group-aria-[current=true]:text-inherit">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span>{project.name} -&gt;</span>
+              {/* Just the first sentence here; the project's window has it all. */}
+              <span className={`${note} group-hover:text-inherit group-aria-[current=true]:text-inherit`}>
+                {project.summary.split('. ')[0]}.
+              </span>
+            </Link>
           </li>
         ))}
       </ul>
     ),
+    // Each project's own window: the whole summary and its links.
+    items: projects.map((project) => ({
+      id: project.id,
+      title: project.name,
+      body: () => (
+        <>
+          <p>{project.summary}</p>
+          {project.links && (
+            <>
+              <h2>Links</h2>
+              <ul className={list}>
+                {project.links.map((link) => (
+                  <li key={link.url} className="border-b border-line py-2">
+                    <a href={link.url}>{link.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      ),
+    })),
   },
   {
     id: 'writing',

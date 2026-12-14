@@ -14,7 +14,7 @@ export default function App() {
   return (
     <Routes>
       {/* PROTOTYPE: the redesign, on its own route with its own look. */}
-      <Route path="lab/:section?" element={<Lab />} />
+      <Route path="lab/:section?/:item?" element={<Lab />} />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="about" element={<About />} />
