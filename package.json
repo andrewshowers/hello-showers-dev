@@ -10,6 +10,8 @@
     "preview": "npm run build && vite preview",
     "deploy": "cf deploy",
     "typecheck": "tsc -b",
+    "export:data": "bash scripts/export-data.sh",
+    "test:browser": "playwright test",
     "test:db": "supabase db start && supabase test db && node scripts/check-items.mjs",
     "db:stop": "supabase stop"
   },
@@ -23,7 +25,9 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/vite-plugin": "^2.0.0",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
