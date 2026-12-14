@@ -2,6 +2,8 @@
 
 export type Project = {
   // Short and URL-safe: the redesign opens each project at /projects/<id>.
+  // Likes need it in the database too: a new project needs a migration with
+  //   insert into public.items (id, kind) values ('projects/<id>', 'project');
   id: string
   name: string
   summary: string

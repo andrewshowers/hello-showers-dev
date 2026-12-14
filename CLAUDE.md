@@ -35,7 +35,12 @@ Tags: `01-scaffold`, `02-pages`, `03-domain` (custom domain and the
 redesign), `04-guestbook` (GitHub and email sign-in; email goes through
 Resend SMTP, configured in the Supabase dashboard), `05-rls` (pgTAP tests
 in `supabase/tests`, run by `npm run test:db` locally and in CI before
-deploy). Next: 6 likes and comments, 7 polish. Migrations must build a fresh
+deploy). `06-likes-comments` (items/likes/comments tables; post windows at
+`/writing/<id>`; sign-in shared via `session.ts` and `SignIn.tsx`). Next: 7
+polish. A new post or project needs a migration inserting its `items` row.
+Apply migrations to the live database before deploying code that uses them,
+then rename the file to the version Supabase records. The blog link back to
+post windows is undecided: don't touch the blog repo without asking. Migrations must build a fresh
 database (the tests start from nothing), so guard anything that only exists
 in the hosted project.
 

@@ -161,6 +161,35 @@ too. The only thing they flag here is "leaked password protection", which is
 a paid-plan feature and only matters if you offer passwords. This site
 doesn't.
 
+## Likes and comments
+
+Projects and posts can be liked, and posts can be commented on. The posts
+themselves stay on the blog, which is static and runs no JavaScript, and I
+wanted to keep it that way. So each post gets a window here instead, at
+`/writing/<post>`, with a link to read it, a like button, and comments.
+
+It's the same idea as the guestbook, with a few new rules worth reading in
+[the migration](supabase/migrations/20261214205701_likes_and_comments.sql):
+
+- **You can only like things that exist.** An `items` table lists every
+  project and post, and likes and comments must point at one of them. A new
+  post needs a row there too (a one-line migration; `src/content/posts.ts`
+  says how).
+- **One like each, and who liked what stays private.** The database refuses
+  a second like from the same person. You can see your own likes (so the
+  button knows to say "Liked"), but nobody else's. Everyone sees the totals
+  through a small function, `like_counts()`, that runs with extra rights so
+  it can count rows you can't see, and only ever returns numbers. Supabase's
+  security checks flag that function, and that's fine: it's on purpose, and
+  the warning says as much ("if that is not intentional").
+- **Comments go on posts only.** That's a rule in the database, not just a
+  missing button on the project windows.
+- **Comments show up straight away.** Like the guestbook, there's no approval
+  queue. If something nasty shows up, I delete it in the dashboard.
+
+All of it is covered by tests in `supabase/tests/`, 42 of them now, run
+before every deploy.
+
 ## Milestones
 
 Each finished milestone has a git tag, so you can see the code as it was then
@@ -171,7 +200,7 @@ Each finished milestone has a git tag, so you can see the code as it was then
 3. **Custom domain** (`03-domain`): the site at hello.showers.dev, deployed by GitHub Actions
 4. **Guestbook** (`04-guestbook`): Supabase sign-in (GitHub or email) and the guestbook
 5. **Row Level Security** (`05-rls`): who can read and write what, tested on every deploy
-6. Likes and comments
+6. **Likes and comments** (`06-likes-comments`): likes on projects and posts, comments on posts
 7. Polish: CI checks, preview deploys, this README as a walkthrough
 
 Between 3 and 4 the site got its redesign: one page with a 3D server rack

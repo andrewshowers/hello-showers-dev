@@ -14,6 +14,7 @@ import { posts } from '../content/posts'
 import { projects } from '../content/projects'
 import { setup } from '../content/setup'
 import { LazyGuestbook } from './LazyGuestbook'
+import { LazyComments, LazyLikes } from './LazyReactions'
 
 // Tailwind classes shared by the lists inside the windows.
 const list = 'border-t border-line'
@@ -127,6 +128,8 @@ export const sections: Section[] = [
               </ul>
             </>
           )}
+          {/* The id matches the window's path, and its row in the database. */}
+          <LazyLikes itemId={`projects/${project.id}`} />
         </>
       ),
     })),
@@ -137,23 +140,55 @@ export const sections: Section[] = [
     note: 'write-ups about my homelab, on the blog',
     kind: 'storage',
     height: 2,
-    body: () => (
+    // The list, newest first. Each post opens its own window.
+    body: (here, openItem) => (
       <>
         <h3>From <a href={site.links.blog}>blog.showers.dev</a></h3>
         <ol className={list}>
           {[...posts].reverse().map((post) => (
-            <li key={post.url} className="border-b border-line py-4">
-              <div className="mb-2 flex justify-between text-xs text-dim">
-                <time dateTime={post.date}>{post.date}</time>
-                <span>~{post.minutes} min read</span>
-              </div>
-              <a href={post.url} className="text-base font-medium">{post.title} ↗</a>
-              <p className="mt-2 text-dim">{post.description}</p>
+            <li key={post.id}>
+              <Link
+                to={`${here}/${post.id}`}
+                aria-current={openItem === post.id}
+                className="group block border-b border-line px-2 py-4 no-underline aria-[current=true]:bg-ink aria-[current=true]:text-paper"
+              >
+                <span className="mb-2 flex justify-between text-xs text-dim group-hover:text-inherit group-aria-[current=true]:text-inherit">
+                  <time dateTime={post.date}>{post.date}</time>
+                  <span>~{post.minutes} min read</span>
+                </span>
+                <span className="text-base font-medium">
+                  {post.title} <span aria-hidden="true">→</span>
+                </span>
+                <span className="mt-2 block text-dim group-hover:text-inherit group-aria-[current=true]:text-inherit">
+                  {post.description}
+                </span>
+              </Link>
             </li>
           ))}
         </ol>
       </>
     ),
+    // Each post's own window: a link to read it on the blog, likes, comments.
+    items: posts.map((post) => ({
+      id: post.id,
+      title: post.title,
+      body: () => (
+        <>
+          <p className="flex justify-between text-xs text-dim">
+            <time dateTime={post.date}>{post.date}</time>
+            <span>~{post.minutes} min read</span>
+          </p>
+          <p>{post.description}</p>
+          <p>
+            <a href={post.url}>Read it on blog.showers.dev ↗</a>
+          </p>
+          {/* signInBelow: the comments have the sign-in form, so the like
+              button uses theirs instead of showing a second one. */}
+          <LazyLikes itemId={`writing/${post.id}`} signInBelow />
+          <LazyComments itemId={`writing/${post.id}`} />
+        </>
+      ),
+    })),
   },
   {
     id: 'guestbook',

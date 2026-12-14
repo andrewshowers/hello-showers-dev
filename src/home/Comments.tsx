@@ -1,0 +1,219 @@
+// Comments on a post. Anyone can read them; sign in to write as many as you
+// like, and edit or delete your own.
+//
+// The rules are in the database (supabase/migrations/*_likes_and_comments.sql):
+// comments only go on posts, and you can only change your own.
+
+import { useEffect, useState, type FormEvent } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from '../lib/supabase'
+import { button, field, signInId, suggestedName, useSession } from './session'
+import { SignedInAs, SignIn } from './SignIn'
+
+type Comment = {
+  id: number
+  user_id: string
+  name: string
+  message: string
+  created_at: string
+  updated_at: string | null
+}
+
+// Limits from the database table, repeated here to stop the form early.
+const NAME_MAX = 60
+const MESSAGE_MAX = 1000
+
+const columns = 'id, user_id, name, message, created_at, updated_at'
+
+// itemId: the post's path on the site, like 'writing/separation-of-repo-and-state'.
+export default function Comments({ itemId }: { itemId: string }) {
+  const [session, signInError] = useSession()
+  const [comments, setComments] = useState<Comment[] | undefined>(undefined)
+  const [error, setError] = useState('')
+  // The comment being edited, if any.
+  const [editing, setEditing] = useState<number | null>(null)
+
+  // Load the comments again, after saving or deleting.
+  const load = async () => {
+    const { data, error } = await supabase
+      .from('comments')
+      .select(columns)
+      .eq('item_id', itemId)
+      .order('created_at')
+    if (error) setError(`Couldn't load comments: ${error.message}`)
+    else setComments(data)
+  }
+  // Load them when the window opens (oldest first, like a conversation).
+  useEffect(() => {
+    supabase
+      .from('comments')
+      .select(columns)
+      .eq('item_id', itemId)
+      .order('created_at')
+      .then(({ data, error }) => {
+        if (error) setError(`Couldn't load comments: ${error.message}`)
+        else setComments(data)
+      })
+  }, [itemId])
+
+  const remove = async (comment: Comment) => {
+    if (!window.confirm('Delete your comment?')) return
+    setError('')
+    const { error } = await supabase.from('comments').delete().eq('id', comment.id)
+    if (error) setError(`Couldn't delete: ${error.message}`)
+    else await load()
+  }
+
+  return (
+    <section aria-labelledby={`comments-${itemId}`} className="space-y-4">
+      <h3 id={`comments-${itemId}`}>Comments{comments ? ` (${comments.length})` : ''}</h3>
+
+      {(error || signInError) && (
+        <p role="alert" className="border border-line px-2 py-1.5">
+          {error || signInError}
+        </p>
+      )}
+
+      {comments === undefined ? (
+        error ? null : <p role="status" className="text-dim">Loading comments…</p>
+      ) : comments.length === 0 ? (
+        <p className="text-dim">No comments yet.</p>
+      ) : (
+        <ul className="border-t border-line">
+          {comments.map((comment) => (
+            <li key={comment.id} className="border-b border-line py-3 wrap-anywhere">
+              {editing === comment.id && session ? (
+                <CommentForm
+                  session={session}
+                  itemId={itemId}
+                  editing={comment}
+                  onDone={async () => { setEditing(null); await load() }}
+                  onCancel={() => setEditing(null)}
+                  onError={setError}
+                />
+              ) : (
+                <>
+                  <p className="flex flex-wrap justify-between gap-2 text-xs">
+                    <span className="font-medium">
+                      <span aria-hidden="true" className="text-dim">&gt; </span>{comment.name}
+                    </span>
+                    <span className="text-dim">
+                      {comment.created_at.slice(0, 10)}
+                      {comment.updated_at && ' (edited)'}
+                    </span>
+                  </p>
+                  {/* React shows this as plain text, so HTML in a comment can't run. */}
+                  <p className="mb-0! whitespace-pre-line border-l border-line pl-3">{comment.message}</p>
+                  {/* Only on your own comments. (The database would refuse the
+                      others anyway.) */}
+                  {comment.user_id === session?.user.id && (
+                    <p className="mt-2 mb-0! flex gap-3 text-xs">
+                      <button type="button" className="underline hover:text-ink" onClick={() => setEditing(comment.id)}>
+                        Edit
+                      </button>
+                      <button type="button" className="underline hover:text-ink" onClick={() => remove(comment)}>
+                        Delete
+                      </button>
+                    </p>
+                  )}
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {session === undefined ? null : session ? (
+        <>
+          <SignedInAs session={session} />
+          <CommentForm session={session} itemId={itemId} onDone={load} onError={setError} />
+        </>
+      ) : (
+        // The post's only sign-in form: the like button above jumps here.
+        <div id={signInId(itemId)} className="space-y-3">
+          <p className="text-dim">Sign in to like this or leave a comment. Your email is never shown.</p>
+          <SignIn onError={setError} />
+        </div>
+      )}
+    </section>
+  )
+}
+
+// The form for a new comment, or for editing one of yours.
+function CommentForm({
+  session,
+  itemId,
+  editing,
+  onDone,
+  onCancel,
+  onError,
+}: {
+  session: Session
+  itemId: string
+  editing?: Comment
+  onDone: () => Promise<void>
+  onCancel?: () => void
+  onError: (message: string) => void
+}) {
+  const [name, setName] = useState(editing?.name ?? suggestedName(session))
+  const [message, setMessage] = useState(editing?.message ?? '')
+  const [busy, setBusy] = useState(false)
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    onError('')
+    const values = { name: name.trim(), message: message.trim() }
+    // New comment: say which post it's on. The database fills in who wrote it.
+    const { error } = editing
+      ? await supabase.from('comments').update(values).eq('id', editing.id)
+      : await supabase.from('comments').insert({ ...values, item_id: itemId })
+    setBusy(false)
+    if (error) return onError(`Couldn't save: ${error.message}`)
+    if (!editing) setMessage('')
+    await onDone()
+  }
+
+  const blank = name.trim() === '' || message.trim() === ''
+
+  return (
+    <form onSubmit={save} className="space-y-3">
+      <label className="block">
+        <span className="mb-1 block text-[11px] tracking-[0.12em] text-dim uppercase">Name</span>
+        <input
+          className={field}
+          value={name}
+          maxLength={NAME_MAX}
+          required
+          autoComplete="nickname"
+          onChange={(event) => setName(event.target.value)}
+        />
+      </label>
+      <label className="block">
+        <span className="mb-1 flex justify-between text-[11px] tracking-[0.12em] text-dim uppercase">
+          <span>{editing ? 'Edit comment' : 'Comment'}</span>
+          <span aria-hidden="true">
+            {message.length}/{MESSAGE_MAX}
+          </span>
+        </span>
+        <textarea
+          className={`${field} min-h-24 resize-y`}
+          value={message}
+          maxLength={MESSAGE_MAX}
+          required
+          onChange={(event) => setMessage(event.target.value)}
+        />
+      </label>
+      <div className="flex gap-3">
+        <button type="submit" className={button} disabled={busy || blank}>
+          {editing ? 'Save changes' : 'Post comment'}
+        </button>
+        {onCancel && (
+          <button type="button" className={button} onClick={onCancel}>
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  )
+}
