@@ -19,9 +19,10 @@ export const setup: SetupGroup[] = [
     heading: 'Building this site',
     items: [
       { name: 'React + Vite + TypeScript', note: 'The pages, and the tools that build them.' },
+      { name: 'Tailwind, Motion, and three.js', note: 'The look, the windows, and the rack.' },
       { name: 'Supabase', note: 'Database and sign-in (coming with the guestbook).' },
       { name: 'Cloudflare Workers', note: 'Hosting, deployed on every push to GitHub.' },
-      { name: 'Claude Code', note: 'My AI pair programmer.' },
+      { name: 'Claude Code', note: 'The goat.' },
     ],
   },
 ]

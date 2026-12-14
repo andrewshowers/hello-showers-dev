@@ -89,13 +89,13 @@ export function Home() {
               <span aria-hidden="true">// </span>hello.showers.dev
             </p>
             <h1 className="mt-2 mb-4 text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.15] font-medium tracking-[-0.02em]">
-              {site.tagline}
+              {site.headline}
             </h1>
-            <p>
-              I'm a big believer in personal projects and in doing things "without a reason." Some
-              of the best things I've learned came from building something just because I was
-              curious. This site is one of them.
-            </p>
+            {site.intro.map((paragraph) => (
+              <p key={paragraph} className="mb-3">
+                {paragraph}
+              </p>
+            ))}
             <p className="mt-4 text-xs text-dim max-md:hidden"><span aria-hidden="true">-&gt; </span>Click a unit in the rack to open it.</p>
           </section>
 

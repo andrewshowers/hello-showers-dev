@@ -7,19 +7,19 @@ export type Value = {
 
 export const values: Value[] = [
   {
-    title: 'Curiosity',
-    text: 'The best engineers I know never stop asking why. Curiosity turns problems into puzzles and setbacks into lessons.',
+    title: 'Stay curious',
+    text: "I never want to stop asking why. Curiosity turns problems into puzzles and setbacks into lessons. It's also how I ended up with a server rack at home.",
   },
   {
-    title: 'Systems that help people succeed',
-    text: "Good intentions don't scale; good systems do. The right tooling and workflows make doing the right thing the easy thing.",
+    title: 'Make the right thing easy',
+    text: "Good intentions don't scale; good systems do. If I've done something by hand twice, I start wondering how to automate it.",
   },
   {
-    title: 'Using AI well',
-    text: 'AI is changing how we work faster than we can reflect on it. I want to use it well without losing what makes the work human.',
+    title: 'Use AI well',
+    text: "AI is changing how we work faster than we can reflect on it. I use it a lot (this site included), and I want to use it well without losing what makes the work human.",
   },
   {
-    title: 'Security as part of quality',
-    text: "It's not a gate at the end. Secure-by-default habits and threat thinking, most of which I learned by running my own homelab.",
+    title: 'Security is part of quality',
+    text: "Not a gate at the end. Most of what I know about it, I learned by running (and breaking) my own homelab.",
   },
 ]

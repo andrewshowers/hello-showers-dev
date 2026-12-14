@@ -131,7 +131,7 @@ export const sections: Section[] = [
   {
     id: 'writing',
     title: 'Writing',
-    note: 'homelab write-ups on the blog',
+    note: 'write-ups about my homelab, on the blog',
     kind: 'storage',
     height: 2,
     body: () => (

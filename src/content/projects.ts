@@ -12,7 +12,7 @@ export type Project = {
 export const projects: Project[] = [
   {
     id: 'homelab',
-    name: 'Homelab',
+    name: 'My homelab',
     summary:
       'A Proxmox server running about thirty services (media, home automation, an AI stack), a backup server and a segmented network. Built by hand, now being moved to Ansible one service at a time.',
     links: [
@@ -25,14 +25,14 @@ export const projects: Project[] = [
     id: 'blog',
     name: 'blog.showers.dev',
     summary:
-      'Where I write about the homelab. A static Hugo site with no JavaScript, hosted on Cloudflare Pages.',
+      'Where I write about my homelab. A static Hugo site with no JavaScript, hosted on Cloudflare Workers.',
     links: [{ label: 'Read it', url: 'https://blog.showers.dev' }],
   },
   {
     id: 'this-site',
     name: 'hello.showers.dev',
     summary:
-      'This site: a worked example for people learning to build with React, Supabase, Cloudflare and AI tools. The repo is built in small steps you can follow.',
+      'This site: a worked example for people learning to build with React, Supabase, Cloudflare, and AI tools. The repo is built in small steps you can follow.',
     links: [{ label: 'Source', url: 'https://github.com/andrewshowers/hello-showers-dev' }],
   },
 ]

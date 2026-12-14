@@ -15,7 +15,7 @@ export function About() {
 
       <h3>Teaching</h3>
       <p>
-        I help a few people learn computer science and how to build real projects with AI tools.
+        I enjoy helping people learn computer science and how to build real projects with AI tools.
         This site doubles as the worked example: its{' '}
         <a href={site.links.source}>source code</a> is built in small steps, each one tagged, so
         you can see how it came together.
