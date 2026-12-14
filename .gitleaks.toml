@@ -1,0 +1,14 @@
+# Settings for gitleaks, the secret scanner the pre-commit hook runs.
+# Docs: https://github.com/gitleaks/gitleaks#configuration
+
+# Keep all of gitleaks' built-in rules.
+[extend]
+useDefault = true
+
+# Supabase publishable keys (sb_publishable_...) are public by design: every
+# visitor's browser gets one, and Row Level Security protects the data. They
+# look like secrets to a scanner, so skip that one prefix. Secret keys
+# (sb_secret_...) are still caught and must never be committed.
+[[allowlists]]
+description = "Supabase publishable keys are public"
+regexes = ['''^sb_publishable_[A-Za-z0-9_-]+$''']
