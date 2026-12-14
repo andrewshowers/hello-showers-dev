@@ -9,7 +9,9 @@
     "lint": "oxlint",
     "preview": "npm run build && vite preview",
     "deploy": "cf deploy",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "test:db": "supabase db start && supabase test db",
+    "db:stop": "supabase stop"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
@@ -30,6 +32,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "cf": "^1.1.0",
     "oxlint": "^1.94.0",
+    "supabase": "^3.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"

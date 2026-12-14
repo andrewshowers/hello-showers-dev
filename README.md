@@ -47,13 +47,15 @@ Then open the address it prints (usually http://localhost:5173).
 | `npm run build` | Type-checks and builds the site for deployment |
 | `npm run lint` | Checks the code for common mistakes |
 | `npm run deploy` | Deploys to Cloudflare from your computer (normally GitHub does this) |
+| `npm run test:db` | Tests the database rules in a throwaway copy of the database (needs [Docker](https://docs.docker.com/get-docker/)) |
+| `npm run db:stop` | Stops that throwaway database when you're done |
 
 ## How it gets online
 
 I never deploy by hand. Every push to `main` runs
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which installs
-the packages, refuses to go any further if there are type or lint errors, and
-then runs `npx cf deploy`. That builds the site and uploads it to Cloudflare
+the packages, refuses to go any further if there are type or lint errors or
+the database tests fail, and then runs `npx cf deploy`. That builds the site and uploads it to Cloudflare
 as a Worker named `hello-showers-dev`.
 
 How the Worker runs is set in [`cloudflare.config.ts`](cloudflare.config.ts).
@@ -122,12 +124,42 @@ someone else or backdate an entry.
 
 - [`supabase/migrations/`](supabase/migrations/): the SQL that builds the
   table and its rules, oldest first. Each file is commented.
-- [`supabase/tests/guestbook_rls.sql`](supabase/tests/guestbook_rls.sql):
-  pretends to be different visitors and tries to break the rules. Paste it
-  into Supabase's SQL Editor and run it; it cleans up after itself.
+- [`supabase/tests/`](supabase/tests/): tests that pretend to be different
+  visitors and try to break the rules.
 
 The page only decides which buttons to show. If it showed the wrong ones,
 the database would still say no. That's the whole idea.
+
+### Testing the rules
+
+Rules you can't see are rules you can quietly break. A policy with a typo
+doesn't throw an error; it just lets the wrong person edit the wrong row, and
+everything looks fine until it isn't. So the rules have tests, and the tests
+run before every deploy.
+
+The tests use [pgTAP](https://pgtap.org), a testing library for Postgres.
+Each test is one line of SQL that passes or fails, like "A cannot post as B"
+or "a message over 280 characters is refused". `npm run test:db` uses the
+Supabase CLI to start a throwaway Postgres in Docker, builds it from the
+files in `supabase/migrations/`, and runs everything in `supabase/tests/`.
+GitHub Actions does the same thing before deploying, and a failing test stops
+the deploy. The tests never connect to the real database, so there are no
+secrets involved.
+
+Two things this caught or proved while I set it up:
+
+- **The migrations couldn't build a fresh database.** One of them changed a
+  function that only exists in the hosted project, so it failed everywhere
+  else. If I'd ever had to rebuild the project from this repo, that's when I
+  would have found out. It now checks the function is there first.
+- **The tests can fail.** I loosened one rule on purpose (anyone can edit any
+  entry) and the "A could not edit or delete B's entry" test went red. A test
+  that never fails isn't telling you anything.
+
+Supabase's own security checks (Advisors in the dashboard) are worth a look
+too. The only thing they flag here is "leaked password protection", which is
+a paid-plan feature and only matters if you offer passwords. This site
+doesn't.
 
 ## Milestones
 
@@ -138,7 +170,7 @@ Each finished milestone has a git tag, so you can see the code as it was then
 2. **Pages** (`02-pages`): pages and routing, real content
 3. **Custom domain** (`03-domain`): the site at hello.showers.dev, deployed by GitHub Actions
 4. **Guestbook** (`04-guestbook`): Supabase sign-in (GitHub or email) and the guestbook
-5. Row Level Security: who can read and write what
+5. **Row Level Security** (`05-rls`): who can read and write what, tested on every deploy
 6. Likes and comments
 7. Polish: CI checks, preview deploys, this README as a walkthrough
 

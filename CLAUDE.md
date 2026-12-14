@@ -33,8 +33,11 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
 
 Tags: `01-scaffold`, `02-pages`, `03-domain` (custom domain and the
 redesign), `04-guestbook` (GitHub and email sign-in; email goes through
-Resend SMTP, configured in the Supabase dashboard). Next: 5 Row Level
-Security, 6 likes and comments, 7 polish.
+Resend SMTP, configured in the Supabase dashboard), `05-rls` (pgTAP tests
+in `supabase/tests`, run by `npm run test:db` locally and in CI before
+deploy). Next: 6 likes and comments, 7 polish. Migrations must build a fresh
+database (the tests start from nothing), so guard anything that only exists
+in the hosted project.
 
 The domain is attached in the Cloudflare dashboard (the Worker's Domains
 tab), not in `cloudflare.config.ts`: the CI token can't change domains.

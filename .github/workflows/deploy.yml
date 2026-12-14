@@ -42,6 +42,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
 
+      # Stop if the database rules don't do what supabase/tests says they
+      # should. This builds a throwaway Postgres from supabase/migrations
+      # (Docker is already on GitHub's runners), runs the tests, and throws it
+      # away. It never connects to the real database, so it needs no secrets.
+      - run: npm run test:db
+
       # Builds the site and uploads it to Cloudflare.
       - run: npx cf deploy
         env:
