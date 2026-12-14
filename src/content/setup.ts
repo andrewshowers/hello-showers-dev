@@ -11,7 +11,7 @@ export const setup: SetupGroup[] = [
     items: [
       {
         name: 'Main server',
-        note: 'An AMD Ryzen with 8 cores, 64 GB of RAM, an Intel Arc A380, and about 100 TB of spinning disk (plus some SSDs). Runs Proxmox, with about thirty containers and a few VMs.',
+        note: 'AMD Ryzen 2700X, 64 GB of RAM, an Intel Arc A380, and about 100 TB of spinning disk (plus some SSDs). Runs Proxmox, with about thirty containers and a few VMs.',
       },
       { name: 'Backup server', note: 'An OptiPlex 3050 running Proxmox Backup Server.' },
       { name: 'Router and firewall', note: 'An OptiPlex 7040 running OPNsense.' },
