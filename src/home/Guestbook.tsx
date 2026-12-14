@@ -6,9 +6,10 @@
 // the wrong ones, the database would still refuse.
 
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { button, field, suggestedName, useSession } from './session'
+import { SignedInAs, SignIn } from './SignIn'
 
 type Entry = {
   id: number
@@ -23,33 +24,11 @@ type Entry = {
 const NAME_MAX = 60
 const MESSAGE_MAX = 280
 
-const field =
-  'w-full border border-line bg-paper px-2 py-1.5 text-ink placeholder:text-dim focus-visible:outline-offset-0'
-const button =
-  'border border-line px-3 py-1 hover:bg-ink hover:text-paper disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-inherit'
-
 export default function Guestbook() {
-  const navigate = useNavigate()
-  // undefined: still finding out. null: signed out.
-  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  // undefined: still finding out. null: signed out. (See session.ts.)
+  const [session, signInError] = useSession()
   const [entries, setEntries] = useState<Entry[] | undefined>(undefined)
   const [error, setError] = useState('')
-
-  // Who is signed in. When GitHub (or the link in a sign-in email) sends a
-  // visitor back here, the address has a one-time ?code=... that the
-  // Supabase client swaps for a session as it starts up; getSession() waits
-  // for that. Then tidy the address.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      if (params.has('error_description')) setError(`Sign-in didn't work: ${params.get('error_description')}`)
-      if (params.has('code') || params.has('error')) navigate('/guestbook', { replace: true })
-    })
-    // Keep up with signing in and out (in this tab or another).
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => setSession(newSession))
-    return () => data.subscription.unsubscribe()
-  }, [navigate])
 
   // Load the entries again, after saving or deleting.
   const load = async () => {
@@ -82,9 +61,11 @@ export default function Guestbook() {
         later. Your email is never shown.
       </p>
 
-      {error && (
+      {/* signInError: a sign-in that failed on the way back from GitHub or
+          an email link. */}
+      {(error || signInError) && (
         <p role="alert" className="border border-line px-2 py-1.5">
-          {error}
+          {error || signInError}
         </p>
       )}
 
@@ -134,115 +115,6 @@ export default function Guestbook() {
   )
 }
 
-// Where sign-in sends the visitor back to: this window.
-const returnTo = () => `${window.location.origin}/guestbook`
-
-// The two ways to sign in. Both end with the same kind of Supabase session,
-// so the rest of the guestbook doesn't care which one was used.
-function SignIn({ onError }: { onError: (message: string) => void }) {
-  // The address the code was sent to. Empty: no code sent yet.
-  const [sentTo, setSentTo] = useState('')
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  // GitHub: the browser leaves for GitHub and comes back with ?code=...
-  const withGitHub = async () => {
-    onError('')
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'github',
-      options: { redirectTo: returnTo() },
-    })
-    if (error) onError(`Couldn't start sign-in: ${error.message}`)
-  }
-
-  // Email, step 1: Supabase emails a 6-digit code and a link (sent through
-  // Resend). The first time, this also creates the visitor's account.
-  const sendCode = async (event: FormEvent) => {
-    event.preventDefault()
-    setBusy(true)
-    onError('')
-    const address = email.trim()
-    const { error } = await supabase.auth.signInWithOtp({
-      email: address,
-      options: { emailRedirectTo: returnTo() },
-    })
-    if (error) onError(`Couldn't send the email: ${error.message}`)
-    else setSentTo(address)
-    setBusy(false)
-  }
-
-  // Email, step 2: type the code. (Clicking the link instead works like
-  // coming back from GitHub, and needs no code.) When it works, the session
-  // changes and the Guestbook swaps this form for the entry form.
-  const checkCode = async (event: FormEvent) => {
-    event.preventDefault()
-    setBusy(true)
-    onError('')
-    const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: 'email' })
-    if (error) onError(`That code didn't work: ${error.message}`)
-    setBusy(false)
-  }
-
-  if (sentTo) {
-    return (
-      <form onSubmit={checkCode} className="space-y-3">
-        <p>
-          We sent a code to {sentTo}. Type it here, or open the link in the email in this browser.
-        </p>
-        <label className="block">
-          <span className="mb-1 block text-[11px] tracking-[0.12em] text-dim uppercase">Code</span>
-          <input
-            className={`${field} max-w-40 tracking-[0.3em]`}
-            value={code}
-            required
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            // Keep digits only, so a pasted "123 456" still works.
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
-          />
-        </label>
-        <div className="flex flex-wrap gap-3">
-          <button type="submit" className={button} disabled={busy || code.length !== 6}>
-            Sign in
-          </button>
-          <button type="button" className="underline hover:text-ink" onClick={() => { setSentTo(''); setCode('') }}>
-            Use a different email
-          </button>
-        </div>
-      </form>
-    )
-  }
-
-  return (
-    <div className="space-y-3">
-      <button type="button" className={button} onClick={withGitHub}>
-        Sign in with GitHub
-      </button>
-      <form onSubmit={sendCode} className="space-y-3">
-        <label className="block">
-          <span className="mb-1 block text-[11px] tracking-[0.12em] text-dim uppercase">
-            Or sign in with email
-          </span>
-          <input
-            className={field}
-            type="email"
-            value={email}
-            required
-            autoComplete="email"
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-        <button type="submit" className={button} disabled={busy || email.trim() === ''}>
-          Email me a code
-        </button>
-      </form>
-    </div>
-  )
-}
-
 // The form for writing, editing or deleting your own entry.
 function EntryForm({
   session,
@@ -255,10 +127,7 @@ function EntryForm({
   onSaved: () => Promise<void>
   onError: (message: string) => void
 }) {
-  // GitHub gives Supabase the visitor's name and username; start with one.
-  // Email sign-ins have neither, so their name box starts empty.
-  const meta = session.user.user_metadata
-  const [name, setName] = useState<string>(mine?.name ?? meta.full_name ?? meta.user_name ?? '')
+  const [name, setName] = useState(mine?.name ?? suggestedName(session))
   const [message, setMessage] = useState(mine?.message ?? '')
   const [busy, setBusy] = useState(false)
 
@@ -291,12 +160,7 @@ function EntryForm({
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <p className="text-dim">
-        Signed in as {meta.user_name ? `@${meta.user_name}` : session.user.email}.{' '}
-        <button type="button" className="underline hover:text-ink" onClick={() => supabase.auth.signOut()}>
-          Sign out
-        </button>
-      </p>
+      <SignedInAs session={session} />
       <label className="block">
         <span className="mb-1 block text-[11px] tracking-[0.12em] text-dim uppercase">Name</span>
         <input
