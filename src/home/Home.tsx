@@ -160,8 +160,12 @@ export function Home() {
         </title>
 
         {/* inert: while a window covers the page, the page behind it can't be
-            clicked or reached with Tab. */}
-        <div inert={!!help || (isPhone && !!active)}>
+            clicked or reached with Tab.
+            On desktop (md and up) the page is a column at least as tall as
+            the window (dvh: the visible height). The header, index and footer
+            keep their natural height and <main> takes what's left, so the
+            page fits the window without scrolling. Phones scroll as usual. */}
+        <div inert={!!help || (isPhone && !!active)} className="md:flex md:min-h-dvh md:flex-col">
           <header className="flex items-baseline gap-8 max-md:justify-between max-md:gap-2 max-md:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
             {/* Capitals come from CSS ("uppercase"), not the text itself: some
                 screen readers spell out words typed in capitals, letter by letter. */}
@@ -184,9 +188,13 @@ export function Home() {
           </header>
 
           {/* Intro on the left, rack on the right. Phones: intro only (the
-              rack is in the guide under the index, loaded only on request). */}
-          <main className="grid min-h-[min(80vh,760px)] grid-cols-[minmax(18rem,2fr)_3fr] border-b border-line p-0 max-md:block max-md:min-h-0">
-            <section className="max-w-[34rem] self-center px-6 py-8 max-md:pb-4">
+              rack is in the guide under the index, loaded only on request).
+              flex-1: take the height the header, index and footer leave.
+              The row is at least 22rem (and never shorter than the intro), so
+              a very short window scrolls instead of squashing the rack or
+              cutting off the text. */}
+          <main className="grid flex-1 grid-cols-[minmax(18rem,2fr)_3fr] grid-rows-[minmax(22rem,1fr)] border-b border-line p-0 max-md:block">
+            <section className="max-w-[34rem] self-center px-6 py-8 short:py-4 max-md:pb-4">
               <p className="text-xs text-dim">
                 <span aria-hidden="true">// </span>hello.showers.dev
               </p>
@@ -214,8 +222,8 @@ export function Home() {
           </main>
 
           {/* The plain index: always here, the only navigation on phones. */}
-          <section className="p-6" aria-labelledby="index-title">
-            <h2 id="index-title" className="mb-3 text-[11px] tracking-[0.12em] text-dim uppercase">
+          <section className="p-6 short:py-4" aria-labelledby="index-title">
+            <h2 id="index-title" className="mb-3 short:mb-2 text-[11px] tracking-[0.12em] text-dim uppercase">
               Index
             </h2>
             <ol ref={index} className="rack-index md:border-t border-line">
@@ -230,7 +238,7 @@ export function Home() {
                     onPointerLeave={() => setHovered(null)}
                     onFocus={() => setHovered(section.id)}
                     onBlur={() => setHovered(null)}
-                    className="group grid grid-cols-[4rem_12rem_1fr] items-center md:border-b border-line md:py-2 no-underline motion-safe:transition-colors duration-150 md:data-[lit=true]:bg-ink md:data-[lit=true]:text-paper max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-stretch"
+                    className="group grid grid-cols-[4rem_12rem_1fr] items-center md:border-b border-line md:py-2 short:py-1 no-underline motion-safe:transition-colors duration-150 md:data-[lit=true]:bg-ink md:data-[lit=true]:text-paper max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-stretch"
                   >
                     {isPhone && <MobileUnit kind={section.kind} />}
                     <span className={`${indexDim} max-md:hidden`}>{String(i + 1).padStart(2, '0')}</span>
@@ -248,7 +256,7 @@ export function Home() {
             {isPhone && <RackGuide options={options} change={setOptions} stage={guideStage} select={setStage} preview={scene} />}
           </section>
 
-          <footer className="px-6 pt-4 pb-8 text-xs text-dim">
+          <footer className="px-6 pt-4 pb-8 short:pt-2 short:pb-4 text-xs text-dim">
             <a href={site.links.blog}>blog</a> / <a href={site.links.github}>github</a> /{' '}
             <a href={site.links.source}>source</a>
           </footer>

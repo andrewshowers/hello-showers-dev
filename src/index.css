@@ -7,6 +7,12 @@
 /* Tailwind: its reset ("preflight"), theme and utility classes. */
 @import 'tailwindcss';
 
+/* A custom variant: "short:py-4" applies py-4 only on a desktop-width window
+   that isn't very tall (a laptop, say). The home page fits the window on
+   desktop, so on short screens it tightens its spacing to leave the rack more
+   room. Phones scroll anyway, so they're left out (width >= 48rem is "md"). */
+@custom-variant short (@media (width >= 48rem) and (height < 56rem));
+
 /* Our design tokens. Each one becomes classes: --color-ink gives text-ink,
    bg-ink, border-ink and so on. Monochrome: ink on paper, dim for quiet
    text, line for rules and borders, panel for windows. */
