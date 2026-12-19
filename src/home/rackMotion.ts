@@ -10,6 +10,7 @@ export function rackMotion(reduced: boolean, open: boolean) {
   let lastInput = 0
   let lastSample = 0
   let speed = 0
+  let coastMs = 130
   let holding = false
   let returning = false
   let idleReturn = false
@@ -83,7 +84,11 @@ export function rackMotion(reduced: boolean, open: boolean) {
       if (Math.abs(velocity) < 0.0008 && Math.abs(square - yaw) < 0.087) {
         turn(square, 210, now)
       } else {
-        speed = Math.max(-0.005, Math.min(0.005, velocity))
+        // Keep slow releases precise. A quick flick gets both a higher
+        // speed limit and a longer glide, up to about 105 degrees in all.
+        speed = Math.max(-0.008, Math.min(0.008, velocity))
+        const flick = Math.max(0, Math.min(1, (Math.abs(speed) - 0.001) / 0.004))
+        coastMs = 130 + 100 * flick
       }
     },
     // Return true only while another animation frame is needed.
@@ -94,14 +99,14 @@ export function rackMotion(reduced: boolean, open: boolean) {
       }
       if (active && (!returning || idleReturn)) home(now, 640)
       if (holding) return false
-      if (!active && !reduced && !returning && now - lastInput > 9000) home(now, 1600, true)
+      if (!active && !reduced && !returning && now - lastInput >= 12000) home(now, 2400, true)
       if (tween) {
         const t = Math.max(0, Math.min(1, (now - tween.start) / tween.duration))
         yaw = tween.from + (tween.to - tween.from) * t * t * (3 - 2 * t)
         if (t === 1) tween = null
       } else if (Math.abs(speed) > 0.00003) {
-        const friction = Math.exp(-dt / 130)
-        yaw += speed * 130 * (1 - friction)
+        const friction = Math.exp(-dt / coastMs)
+        yaw += speed * coastMs * (1 - friction)
         speed *= friction
         return true
       }

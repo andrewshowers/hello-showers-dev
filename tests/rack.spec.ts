@@ -18,15 +18,39 @@ test('a flick coasts, a slow turn settles, and idle return takes the short route
   motion.release(1700, true)
   motion.tick(1950, 16, false)
   expect(motion.yaw).toBeCloseTo(turn)
-  motion.tick(10800, 16, false)
-  motion.tick(11600, 16, false)
+  // Stay put for twelve seconds after release. Pointer movement can
+  // interrupt the 2.4 second trip home, even halfway through it.
+  motion.tick(12000, 16, false)
+  motion.tick(13699, 16, false)
+  expect(motion.yaw).toBeCloseTo(turn)
+  motion.tick(13700, 16, false)
+  motion.tick(14900, 16, false)
   expect(motion.yaw).toBeCloseTo(turn + home / 2)
-  motion.touch(11700)
-  motion.tick(12500, 16, false)
+  motion.touch(14900)
+  motion.tick(16100, 16, false)
   expect(motion.yaw).toBeCloseTo(turn + home / 2)
-  motion.tick(12600, 16, true)
-  motion.tick(13300, 16, true)
+  motion.tick(16200, 16, true)
+  motion.tick(16900, 16, true)
   expect(motion.yaw).toBeCloseTo(turn + home)
+})
+
+test('a fast flick travels farther without changing slow drags or a held release', () => {
+  function coast(distance: number, pause = 0) {
+    const motion = rackMotion(false, true)
+    const target = motion.yaw + distance
+    motion.grab(0)
+    motion.drag(target, 100)
+    expect(motion.yaw).toBeCloseTo(target)
+    motion.release(100 + pause, true)
+    for (let t = 16; t <= 2000; t += 16) motion.tick(100 + pause + t, 16, false)
+    return (motion.yaw - target) * 180 / Math.PI
+  }
+
+  expect(coast(0.12)).toBeLessThan(6)
+  expect(coast(1.5)).toBeGreaterThan(100)
+  expect(coast(1.5)).toBeLessThan(110)
+  expect(coast(-1.5)).toBeCloseTo(-coast(1.5))
+  expect(coast(1.5, 120)).toBeCloseTo(0)
 })
 
 test('reduced motion keeps the chosen view until reset or navigation', () => {
@@ -52,6 +76,22 @@ test.describe('rack in the browser', () => {
     await page.goto('/')
   })
 
+  test('the note survives hover and stays dismissed after opening a rack unit', async ({ page }) => {
+    const tip = page.getByText('drag to rotate')
+    const rack = page.getByRole('navigation', { name: 'Rack' })
+    const about = rack.getByRole('link', { name: 'About' })
+    await about.hover()
+    await expect(tip).toBeVisible()
+    await about.click()
+    await expect(page).toHaveURL('/about')
+    await page.keyboard.press('Escape')
+    await expect(page).toHaveURL('/')
+    await expect(tip).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Rotate left' })).toBeVisible()
+    await expect(tip).toHaveCount(0)
+  })
+
   test('dragging across a unit and clicking the back never navigate', async ({ page }) => {
     const canvas = page.locator('[data-ready] canvas')
     await expect(canvas).toBeVisible()
@@ -64,6 +104,7 @@ test.describe('rack in the browser', () => {
     await page.mouse.up()
     await expect(page).toHaveURL('/')
     await expect(page.getByText('[reset view]')).toBeVisible()
+    await expect(page.getByText('drag to rotate')).toHaveCount(0)
 
     const right = page.getByRole('button', { name: 'Rotate right' })
     await right.focus()

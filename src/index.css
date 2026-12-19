@@ -210,6 +210,19 @@
       }
     }
   }
+  /* Point the first-use note at the rack without covering the faceplates. */
+  .rack-tip::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    transform: translateX(-50%) rotate(45deg);
+    background: var(--color-panel);
+    border-top: 1px solid var(--color-line);
+    border-left: 1px solid var(--color-line);
+  }
   .rack-label::before {
     content: '';
     position: absolute;

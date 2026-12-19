@@ -63,7 +63,24 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
   const controls = useRef<HTMLDivElement>(null)
   const navigation = useRef<HTMLElement>(null)
   const rotate = useRef<(direction: number) => void>(() => {})
-  const [hint, setHint] = useState<'intro' | 'reset' | 'quiet'>('intro')
+  const [away, setAway] = useState(false)
+  // Remember a successful interaction for this tab, even when the phone
+  // guide closes or effects are toggled. The hint also works without storage.
+  const [showTip, setShowTip] = useState(() => {
+    try {
+      return !sessionStorage.getItem('rack-explored')
+    } catch {
+      return true
+    }
+  })
+  useEffect(() => {
+    if (showTip) return
+    try {
+      sessionStorage.setItem('rack-explored', '1')
+    } catch {
+      // Storage is optional.
+    }
+  }, [showTip])
   const focusRef = useRef<HTMLDivElement>(null)
   const wake = useRef<() => void>(() => {})
   const hoveredRef = useRef(hovered)
@@ -464,7 +481,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       const availableWidth = Math.max(1, w - (preview ? 0 : 152))
       camera.position.z = distance * Math.max(1, (h * 0.64) / availableWidth)
       // Leave the feet clear of the controls, including on short screens.
-      const lift = preview ? 16 : Math.max(32, 80 - h * 0.07)
+      const lift = preview ? 29 : Math.max(32, 80 - h * 0.07)
       camera.setViewOffset(fullW, fullH, 0, Math.round(lift * ratio), fullW, fullH)
       camera.updateMatrixWorld()
       // Centre the instructions under the chassis, allowing for the label column.
@@ -538,8 +555,10 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       },
       select(id) {
         if (preview) return
-        if (id) openSection(id)
-        else dismissWindow()
+        if (id) {
+          setShowTip(false)
+          openSection(id)
+        } else dismissWindow()
       },
       light(x, y) {
         if (!reducedMotion && !activeRef.current) lightTarget.set(
@@ -553,7 +572,9 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       else motion.home(performance.now(), 800)
       wake.current()
     }
-    let previousHint = ''
+    let explored = false
+    let wasAway = false
+    setAway(false)
     let previousActive = ''
 
     // --- Animation loop -------------------------------------------------------
@@ -625,10 +646,13 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
         else schedule()
         needsDraw = true
       }
-      const hint = !motion.explored ? 'intro' : motion.away ? 'reset' : 'quiet'
-      if (hint !== previousHint) {
-        previousHint = hint
-        setHint(hint)
+      if (!explored && motion.explored) {
+        explored = true
+        setShowTip(false)
+      }
+      if (motion.away !== wasAway) {
+        wasAway = motion.away
+        setAway(wasAway)
       }
 
       // Slide along the rack's local rails. Ease from the current position
@@ -859,6 +883,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
               if (el) labelRefs.current.set(section.id, el)
               else labelRefs.current.delete(section.id)
             }}
+            onClick={() => setShowTip(false)}
             // Keyboard focus highlights the unit just like the mouse does.
             onFocus={() => onHover(section.id)}
             onBlur={() => onHover(null)}
@@ -873,18 +898,21 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       <div
         ref={controls}
         hidden={!!activeId}
-        className="absolute bottom-[2%] -translate-x-1/2 text-center text-xs text-dim whitespace-nowrap max-md:bottom-0"
+        className="absolute bottom-[2%] -translate-x-1/2 text-center text-xs text-dim whitespace-nowrap max-md:bottom-1"
       >
-        <div className="flex items-center justify-center gap-1" role="group" aria-label="Rotate rack">
-          <button onClick={() => rotate.current(-1)} className="size-11 hover:text-ink" aria-label="Rotate left">←</button>
-          <div className={hint === 'quiet' ? 'w-0' : 'w-28'}>
-            {hint === 'reset'
-              ? <button onClick={() => rotate.current(0)} className="h-11 hover:text-ink">[reset view]</button>
-              : <span className={hint === 'quiet' ? 'sr-only' : ''}>{preview ? 'swipe' : 'drag'} to rotate</span>}
-          </div>
-          <button onClick={() => rotate.current(1)} className="size-11 hover:text-ink" aria-label="Rotate right">→</button>
+        <div
+          role="group"
+          aria-label="Rotate rack"
+          className={`relative flex items-center justify-center gap-1 border motion-safe:transition-colors ${showTip ? 'rack-tip border-line bg-panel' : 'border-transparent'}`}
+        >
+          <button onClick={() => rotate.current(-1)} className="size-11 text-base hover:text-ink" aria-label="Rotate left">←</button>
+          {showTip && <div className="py-1.5">
+            <p className="text-ink">{preview ? 'swipe' : 'drag'} to rotate</p>
+            {!preview && <p>click a unit to open</p>}
+          </div>}
+          {away && <button onClick={() => rotate.current(0)} className="h-11 w-36 hover:text-ink">[reset view]</button>}
+          <button onClick={() => rotate.current(1)} className="size-11 text-base hover:text-ink" aria-label="Rotate right">→</button>
         </div>
-        {!preview && <p className={`-mt-1 motion-safe:transition-opacity ${hint === 'intro' ? '' : 'opacity-0'}`} aria-hidden={hint !== 'intro'}>click a unit to open</p>}
       </div>
     </div>
   )
