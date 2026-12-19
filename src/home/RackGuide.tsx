@@ -6,7 +6,7 @@ import type { Section } from './sections'
 // the plain 3D model to the finished ASCII. On phones it also holds the rack
 // itself (the preview), so Three.js only loads if someone opens the guide.
 const stages = [
-  ['3D model', 'Boxes, lights and a camera make the rack. Move your pointer across it to change the angle.'],
+  ['3D model', 'Boxes, lights and a camera make the rack. Drag left or right to see the back.'],
   ['Edges', 'The shader looks for sharp changes in brightness. Each cell votes for a vertical, horizontal or diagonal stroke.'],
   ['ASCII', 'Edges keep their strokes. Brightness picks the other characters, from dots to dense symbols.'],
 ] as const
@@ -55,7 +55,7 @@ export function RackGuide({ stage, select, preview, options, change }: GuideProp
           ))}
         </div>
         <p aria-live="polite" className="min-h-16 max-w-sm text-dim">{mobile && stage === 0
-            ? 'Boxes, lights and a camera make the rack. Swipe across it to change the angle.'
+            ? 'Boxes, lights and a camera make the rack. Swipe left or right to see the back.'
             : stages[stage ?? 0][1]}</p>
         {open && (
           <details className="rack-controls" onToggle={(event) => {

@@ -206,13 +206,10 @@ export function Home() {
                   {paragraph}
                 </p>
               ))}
-              {/* With effects off these lines are hidden, not removed: the
-                  column is centred vertically, so removing them would make
-                  the text above jump. "invisible" keeps their space but hides
-                  them from screen readers; inert also takes them out of Tab. */}
+              {/* Reserve the guide's space with effects off so the intro
+                  stays centred. Keep the hidden controls out of Tab order. */}
               {!isPhone && (
                 <div className={effects ? undefined : 'invisible'} inert={!effects}>
-                  <p className="mt-4 text-xs text-dim">Click a unit in the rack to open it.</p>
                   <RackGuide options={options} change={setOptions} stage={guideStage} select={setStage} />
                 </div>
               )}

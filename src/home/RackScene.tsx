@@ -25,6 +25,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import * as THREE from 'three'
 import { buildRack, DEPTH, WIDTH } from './rack3d'
+import { rackMotion } from './rackMotion'
+import { rackInput } from './rackInput'
 import { densities, type RackOptions } from './rackOptions'
 import { sections } from './sections'
 
@@ -37,12 +39,7 @@ const CANDIDATES = ' .:;!il|+~=rxovz*%#MW8B@'
 const EDGE_THRESHOLD = 0.4 // how sharp a change in brightness counts as an edge
 const EDGE_VOTES = 0.2 // share of a cell's pixels that must agree on an edge
 const FILL = 0.61 // how much of the panel's height the rack takes up
-// Resting angle, and how far the mouse may turn it. The edge characters look
-// best between front-on and a three-quarter view, so the range stays there.
-const BASE_YAW = -0.3 // turned a little to show the right side
-const YAW_RANGE = 0.25 // mouse left/right: from about -0.55 to -0.05
-const BASE_PITCH = 0.14 // looking down a little, to show the tops
-const PITCH_RANGE = 0.1
+const BASE_PITCH = 0.14 // fixed elevation, even when viewed from behind
 // Fixed sampling density keeps the edge detector independent of display DPI.
 const SAMPLE_W = 4
 const SAMPLE_H = 8
@@ -63,6 +60,10 @@ type Props = {
 export function RackScene({ options, preview, activeId, reducedMotion, stage, hovered, onHover, dismiss }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const labelRefs = useRef(new Map<string, HTMLAnchorElement>())
+  const controls = useRef<HTMLDivElement>(null)
+  const navigation = useRef<HTMLElement>(null)
+  const rotate = useRef<(direction: number) => void>(() => {})
+  const [hint, setHint] = useState<'intro' | 'reset' | 'quiet'>('intro')
   const focusRef = useRef<HTMLDivElement>(null)
   const wake = useRef<() => void>(() => {})
   const hoveredRef = useRef(hovered)
@@ -113,7 +114,10 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
     const model = buildRack()
     const { rack, units, leds, height: rackHeight } = model
     const chassis = new THREE.Box3().setFromObject(rack)
-    rack.rotation.set(BASE_PITCH, BASE_YAW, 0)
+    // Include extended drawers and patch leads in the ASCII pass.
+    chassis.max.z += DEPTH * 0.5
+    const motion = rackMotion(reducedMotion, !!activeRef.current)
+    rack.rotation.set(BASE_PITCH, motion.yaw, 0)
     scene.add(rack)
 
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100)
@@ -459,8 +463,15 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       // Reserve space for the longest label even at the widest rotation.
       const availableWidth = Math.max(1, w - (preview ? 0 : 152))
       camera.position.z = distance * Math.max(1, (h * 0.64) / availableWidth)
-      camera.aspect = fullW / fullH
-      camera.updateProjectionMatrix()
+      // Leave the feet clear of the controls, including on short screens.
+      const lift = preview ? 16 : Math.max(32, 80 - h * 0.07)
+      camera.setViewOffset(fullW, fullH, 0, Math.round(lift * ratio), fullW, fullH)
+      camera.updateMatrixWorld()
+      // Centre the instructions under the chassis, allowing for the label column.
+      if (controls.current) {
+        const origin = new THREE.Vector3().project(camera)
+        controls.current.style.left = ((origin.x + 1) * fullW / ratio / 2) + 'px'
+      }
       wake.current()
       needsDraw = true
     }
@@ -504,66 +515,46 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
     })
     visibility.observe(container)
 
-    // --- Mouse ----------------------------------------------------------------
-    const pointer = new THREE.Vector2(0, 0) // -1 to 1 across the panel
-    let tracking = false
-    let returnStarted: number | null = null
-    let startYaw = BASE_YAW
-    let startPitch = BASE_PITCH
-    const pickPoint = new THREE.Vector2() // the same point, in the scene's terms
+    // Pick the front of the equipment cases only. The first case hit
+    // also blocks clicks through the top, sides or back of a drawer.
+    const pickPoint = new THREE.Vector2()
     const raycaster = new THREE.Raycaster()
-    const unitGroups = [...units.values()]
-
-    const pick = (): string | null => {
-      raycaster.setFromCamera(pickPoint, camera)
-      const hit = raycaster.intersectObjects(unitGroups, true)[0]
-      let obj: THREE.Object3D | null = hit?.object ?? null
-      while (obj && !obj.userData.section) obj = obj.parent
-      return obj?.userData.section ?? null
-    }
-    const updatePointer = (event: MouseEvent) => {
-      const rect = container.getBoundingClientRect()
-      const x = event.clientX - rect.left
-      const y = event.clientY - rect.top
-      pointer.set((x / rect.width) * 2 - 1, -((y / rect.height) * 2 - 1))
-      // The scene picture is taller than the panel (extra at the top), so
-      // measure from the bottom edge, in device pixels.
-      pickPoint.set(((x * ratio) / fullW) * 2 - 1, (((rect.height - y) * ratio) / fullH) * 2 - 1)
-    }
-    const onMove = (event: PointerEvent) => {
+    const lightTarget = new THREE.Vector3(0, 0, 4)
+    const input = rackInput(renderer.domElement, {
+      motion,
+      active: () => !!activeRef.current,
+      wake: () => wake.current(),
+      hover: hoverUnit,
+      pick(x, y) {
+        if (preview || Math.cos(rack.rotation.y) < 0.42) return null
+        // The offscreen image is rounded up to whole character cells.
+        pickPoint.set(
+          (x + 1) * renderer.domElement.width / fullW - 1,
+          (y + 1) * renderer.domElement.height / fullH - 1,
+        )
+        raycaster.setFromCamera(pickPoint, camera)
+        const hit = raycaster.intersectObjects(model.cases, false)[0]
+        return hit?.face?.normal.z === 1 ? hit.object.userData.section : null
+      },
+      select(id) {
+        if (preview) return
+        if (id) openSection(id)
+        else dismissWindow()
+      },
+      light(x, y) {
+        if (!reducedMotion && !activeRef.current) lightTarget.set(
+          THREE.MathUtils.clamp(x, -1, 1) * 3.5, THREE.MathUtils.clamp(y, -1, 1) * 3, 4,
+        )
+      },
+    })
+    rotate.current = direction => {
+      if (activeRef.current) return
+      if (direction) motion.step(direction, performance.now())
+      else motion.home(performance.now(), 800)
       wake.current()
-      if (preview) {
-        if (!event.buttons || activeRef.current) return
-        updatePointer(event)
-        pointer.x = THREE.MathUtils.clamp(pointer.x, -1, 1)
-        pointer.y = 0
-        tracking = true
-        return
-      }
-      if ((event.target as Element).closest('.rack-label')) return
-      updatePointer(event)
-      tracking = !activeRef.current && event.pointerType === 'mouse'
-      hoverUnit(pick())
-      container.style.cursor = hoveredRef.current ? 'pointer' : 'default'
     }
-    const onLeave = () => {
-      if (preview) return
-      tracking = false
-      wake.current()
-      hoverUnit(null)
-    }
-    const onClick = (event: MouseEvent) => {
-      if (preview) return
-      if ((event.target as Element).closest('.rack-label')) return // the link handles it
-      updatePointer(event)
-      const id = pick()
-      if (id) openSection(id)
-      else dismissWindow()
-    }
-    container.addEventListener('pointermove', onMove)
-    container.addEventListener('pointerleave', onLeave)
-    container.addEventListener('click', onClick)
-    window.addEventListener('blur', onLeave)
+    let previousHint = ''
+    let previousActive = ''
 
     // --- Animation loop -------------------------------------------------------
     // Draw on demand. After motion settles the only wakeup is the next
@@ -620,6 +611,52 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
         needsDraw = true
       }
 
+      const active = activeRef.current ?? ''
+      if (motion.tick(now, dt, !!active)) schedule()
+      const turned = motion.yaw !== rack.rotation.y
+      if (turned) {
+        rack.rotation.y = motion.yaw
+        needsDraw = true
+      }
+      if (active) lightTarget.set(0, 0, 4)
+      if (!torch.position.equals(lightTarget)) {
+        torch.position.lerp(lightTarget, 1 - Math.exp(-dt / 100))
+        if (torch.position.distanceToSquared(lightTarget) < 0.0001) torch.position.copy(lightTarget)
+        else schedule()
+        needsDraw = true
+      }
+      const hint = !motion.explored ? 'intro' : motion.away ? 'reset' : 'quiet'
+      if (hint !== previousHint) {
+        previousHint = hint
+        setHint(hint)
+      }
+
+      // Slide along the rack's local rails. Ease from the current position
+      // so switching sections mid-slide never snaps a drawer back.
+      let sliding = false
+      for (const [id, group] of units) {
+        // A section can also open from the index while the back is showing.
+        const target = id === active && Math.cos(motion.yaw) > 0.65 ? DEPTH * 0.46 : 0
+        const gap = target - group.position.z
+        if (!gap) continue
+        sliding = true
+        if (reducedMotion || Math.abs(gap) < 0.001) group.position.z = target
+        else {
+          group.position.z += gap * (1 - Math.exp(-dt / 115))
+          schedule()
+        }
+      }
+      if (sliding) {
+        model.syncParts()
+        needsDraw = true
+      }
+
+      if (turned || sliding || previousActive !== active) {
+        previousActive = active
+        rack.updateMatrixWorld()
+        input.refresh()
+      }
+
       // Outline the hovered and the open unit: put their meshes on the mask
       // layer, so the mask picture shows just them.
       const lit = `${hoveredRef.current}|${activeRef.current}`
@@ -636,43 +673,6 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
           if (on) anyOutlined = true
         }
         cellMaterial.uniforms.useMask.value = anyOutlined ? 1 : 0
-      }
-
-      if (!reducedMotion || preview) {
-        // A window suspends tracking until a fresh mouse move after close.
-        // Keep hit testing live so other units still work as navigation.
-        if (activeRef.current) tracking = false
-        const yaw = rack.rotation.y
-        const pitch = rack.rotation.x
-        if (tracking) {
-          returnStarted = null
-          const ease = reducedMotion ? 1 : 1 - Math.exp(-dt / 135)
-          const dYaw = BASE_YAW + pointer.x * YAW_RANGE - yaw
-          const dPitch = BASE_PITCH - pointer.y * PITCH_RANGE - pitch
-          if (Math.abs(dYaw) > 0.0005 || Math.abs(dPitch) > 0.0005) {
-            rack.rotation.y += dYaw * ease
-            rack.rotation.x += dPitch * ease
-          }
-        } else if (yaw !== BASE_YAW || pitch !== BASE_PITCH) {
-          // Slow start and finish, with no overshoot or lingering drift.
-          if (returnStarted === null) {
-            returnStarted = now
-            startYaw = yaw
-            startPitch = pitch
-          }
-          const remaining = reducedMotion ? 0 : 1 - THREE.MathUtils.smoothstep(now - returnStarted, 0, 900)
-          rack.rotation.y = BASE_YAW + (startYaw - BASE_YAW) * remaining
-          rack.rotation.x = BASE_PITCH + (startPitch - BASE_PITCH) * remaining
-        }
-        if (yaw !== rack.rotation.y || pitch !== rack.rotation.x) {
-          schedule()
-          torch.position.set(
-            ((rack.rotation.y - BASE_YAW) / YAW_RANGE) * 4,
-            ((BASE_PITCH - rack.rotation.x) / PITCH_RANGE) * 3,
-            4,
-          )
-          needsDraw = true
-        }
       }
 
       // Pause the status lights while reading a window.
@@ -751,15 +751,22 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
         }
       }
 
+      const facing = Math.cos(rack.rotation.y)
+      if (navigation.current) {
+        const opacity = THREE.MathUtils.smoothstep(facing, 0.42, 0.72)
+        navigation.current.style.opacity = String(opacity)
+        navigation.current.hidden = opacity === 0
+        navigation.current.inert = opacity < 0.2
+      }
       // Move each label just past the rack's right-hand side.
       for (const [id, group] of units) {
         const label = labelRefs.current.get(id)
         if (!label) continue
         const x = Math.max(
-          toScreen(group, WIDTH / 2, 0, DEPTH / 2).x,
-          toScreen(group, WIDTH / 2, 0, -DEPTH / 2).x,
+          toScreen(rack, WIDTH / 2, group.position.y, DEPTH / 2).x,
+          toScreen(rack, WIDTH / 2, group.position.y, -DEPTH / 2).x,
         )
-        const y = toScreen(group, WIDTH / 2, 0, DEPTH / 2).y
+        const y = toScreen(rack, WIDTH / 2, group.position.y, DEPTH / 2).y
         label.style.transform = `translate(${x + 12}px, ${y}px) translateY(-50%)`
         label.dataset.on = String(id === hoveredRef.current || id === activeRef.current)
       }
@@ -768,7 +775,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       const focus = focusRef.current
       const hovered = hoveredRef.current && units.get(hoveredRef.current)
       if (focus) {
-        if (hovered) {
+        if (hovered && facing >= 0.42) {
           const half = hovered.userData.height / 2
           const points = [
             toScreen(hovered, -WIDTH / 2, half, DEPTH / 2),
@@ -802,10 +809,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       sizes.disconnect()
       visibility.disconnect()
       ratioQuery.removeEventListener('change', onRatioChange)
-      container.removeEventListener('pointermove', onMove)
-      container.removeEventListener('pointerleave', onLeave)
-      container.removeEventListener('click', onClick)
-      window.removeEventListener('blur', onLeave)
+      input.dispose()
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored)
       rack.traverse((obj) => {
@@ -839,18 +843,17 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden opacity-0 data-ready:opacity-100 motion-safe:transition-opacity duration-200 md:border-l border-line select-none max-md:h-80 max-md:touch-pan-y max-md:border ${activeId ? '[&>canvas]:opacity-75' : ''}`}
+      className={`relative overflow-hidden opacity-0 data-ready:opacity-100 motion-safe:transition-opacity duration-200 md:border-l border-line select-none max-md:h-80 [&>canvas]:touch-pan-y [&>canvas]:cursor-grab max-md:border ${activeId ? '[&>canvas]:opacity-75' : ''}`}
     >
       {/* The canvas gets inserted here, before the overlay. */}
       <div ref={focusRef} className="rack-focus pointer-events-none absolute top-0 left-0" hidden />
-      {!preview && <nav className="pointer-events-none absolute inset-0" aria-label="Rack">
+      {!preview && <nav ref={navigation} className="pointer-events-none absolute inset-0" aria-label="Rack">
         {sections.map((section, i) => (
           <Link
             key={section.id}
             style={{ animationDelay: `${i * 55}ms` }}
             to={`/${section.id}`}
-            // "rack-label" is only a marker the mouse code looks for; data-on
-            // is set by the animation loop when the unit is lit.
+            // The animation loop sets data-on when the unit is lit.
             className="rack-label motion-safe:transition-colors duration-150 pointer-events-auto uppercase absolute top-0 left-0 bg-paper px-1.5 text-[11px] tracking-[0.1em] whitespace-nowrap text-dim no-underline data-[on=true]:bg-ink data-[on=true]:text-paper"
             ref={(el) => {
               if (el) labelRefs.current.set(section.id, el)
@@ -867,6 +870,22 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
           </Link>
         ))}
       </nav>}
+      <div
+        ref={controls}
+        hidden={!!activeId}
+        className="absolute bottom-[2%] -translate-x-1/2 text-center text-xs text-dim whitespace-nowrap max-md:bottom-0"
+      >
+        <div className="flex items-center justify-center gap-1" role="group" aria-label="Rotate rack">
+          <button onClick={() => rotate.current(-1)} className="size-11 hover:text-ink" aria-label="Rotate left">←</button>
+          <div className={hint === 'quiet' ? 'w-0' : 'w-28'}>
+            {hint === 'reset'
+              ? <button onClick={() => rotate.current(0)} className="h-11 hover:text-ink">[reset view]</button>
+              : <span className={hint === 'quiet' ? 'sr-only' : ''}>{preview ? 'swipe' : 'drag'} to rotate</span>}
+          </div>
+          <button onClick={() => rotate.current(1)} className="size-11 hover:text-ink" aria-label="Rotate right">→</button>
+        </div>
+        {!preview && <p className={`-mt-1 motion-safe:transition-opacity ${hint === 'intro' ? '' : 'opacity-0'}`} aria-hidden={hint !== 'intro'}>click a unit to open</p>}
+      </div>
     </div>
   )
 }

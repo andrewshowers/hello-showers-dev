@@ -66,6 +66,7 @@ export function buildRack() {
   const lidMap = contactMap(true)
   const face = new THREE.MeshLambertMaterial({ color: 0xadadad })
   const units = new Map<string, THREE.Group>()
+  const cases: THREE.Mesh[] = []
   const leds: THREE.Mesh[] = []
 
   // Colours only matter as brightness here: brighter surfaces become denser
@@ -164,6 +165,8 @@ export function buildRack() {
   let switchY: number | undefined
   let cursor: THREE.Mesh | undefined
 
+  const details = new Map<string, THREE.Group[]>()
+  const sockets: THREE.Group[] = []
   // The units, stacked from the top down.
   let top = rackHeight / 2
   for (const item of layout) {
@@ -174,13 +177,26 @@ export function buildRack() {
     if ('blank' in item) continue // empty slots stay empty: you see through the rack
 
     const group = new THREE.Group()
+    // Keep preset-specific parts under their own frame for visibility.
+    const classic = new THREE.Group()
+    const modern = new THREE.Group()
+    original.add(classic)
+    industrial.add(modern)
+    details.set(item.id, [classic, modern])
+    const attach = (mesh: THREE.Mesh, x: number, y: number, z: number) => {
+      mesh.position.set(x, y, z)
+      modern.add(mesh)
+    }
     group.position.y = y
     group.userData.section = item.id
     group.userData.height = h
     // A box can take one material per side, in this order:
     // right, left, top, bottom, front, back.
     // The gap of 0.06 between units shows as a dark line between them.
-    group.add(box(WIDTH - 0.04, h - 0.06, DEPTH - 0.1, [side, side, lid, side, face, side]))
+    const body = box(WIDTH - 0.04, h - 0.06, DEPTH - 0.1, [side, side, lid, side, face, trim])
+    body.userData.section = item.id
+    cases.push(body)
+    group.add(body)
 
     const front = DEPTH / 2 - 0.04
     const add = (mesh: THREE.Mesh, x: number, yy: number) => {
@@ -201,21 +217,25 @@ export function buildRack() {
 
     if (item.kind === 'patch' || item.kind === 'switch') {
       if (item.kind === 'patch') {
+        sockets[0] = group
         patchY = y
         digits.forEach((segments, i) => {
           const x = portX(i * 4) - 0.085
           for (const segment of segments) {
             const horizontal = 'agd'.indexOf(segment)
             if (horizontal >= 0) {
-              mount(box(0.04, 0.009, 0.01, recess), x, y + (1 - horizontal) * 0.038, front)
+              attach(box(0.04, 0.009, 0.01, recess), x, y + (1 - horizontal) * 0.038, front)
             } else {
               const dx = 'bc'.includes(segment) ? 0.017 : -0.017
               const dy = 'bf'.includes(segment) ? 0.019 : -0.019
-              mount(box(0.009, 0.038, 0.01, recess), x + dx, y + dy, front)
+              attach(box(0.009, 0.038, 0.01, recess), x + dx, y + dy, front)
             }
           }
         })
-      } else switchY = y
+      } else {
+        sockets[1] = group
+        switchY = y
+      }
       // A row of ports, plus blinking lights on the switch.
       for (let i = 0; i < 16; i++) {
         const x = portX(i)
@@ -239,24 +259,24 @@ export function buildRack() {
       }
       // A pair of folded pull handles, each on two standoffs.
       for (const x of [-1.06, 1.06]) {
-        for (const offset of [-0.25, 0.25]) mount(box(0.065, 0.07, 0.15, side), x, y + offset, front + 0.05)
-        mount(box(0.052, 0.55, 0.055, steel), x, y, front + 0.12)
+        for (const offset of [-0.25, 0.25]) attach(box(0.065, 0.07, 0.15, side), x, y + offset, front + 0.05)
+        attach(box(0.052, 0.55, 0.055, steel), x, y, front + 0.12)
       }
       const led = box(0.05, 0.05, 0.06, ledMaterial)
       add(led, 1.0, 0.35)
       leds.push(led)
     } else if (item.kind === 'storage') {
       // A small drive activity display alongside three vent banks.
-      mount(box(0.32, 0.16, 0.036, recess), 0.71, y, front + 0.03)
+      attach(box(0.32, 0.16, 0.036, recess), 0.71, y, front + 0.03)
       for (let i = 0; i < 5; i++) {
-        mount(box(0.027, 0.045 + (i % 3) * 0.026, 0.05, steel), 0.61 + i * 0.05, y, front + 0.03)
+        attach(box(0.027, 0.045 + (i % 3) * 0.026, 0.05, steel), 0.61 + i * 0.05, y, front + 0.03)
       }
       for (let bank = 0; bank < 3; bank++) {
         for (let i = 0; i < 6; i++) {
           // Each frame needs its own geometry because batchParts bakes
           // world positions into the vertices before merging.
-          for (const frame of [original, industrial]) {
-            const compact = frame === industrial
+          for (const frame of [classic, modern]) {
+            const compact = frame === modern
             if (compact && i === 5) continue
             const slot = box(0.055, 0.25, 0.04, dark)
             slot.rotation.z = -0.32
@@ -279,10 +299,94 @@ export function buildRack() {
       cursor = box(0.12, 0.035, 0.06, face)
       cursor.position.set(-0.53, y - 0.065, front)
       // Keep the cursor separate from the static geometry for blinking.
-      rack.add(cursor)
+      const cursorGroup = new THREE.Group()
+      cursorGroup.add(cursor)
+      industrial.add(cursorGroup)
+      details.get(item.id)!.push(cursorGroup)
       add(box(0.13, 0.13, 0.04, dark), 0.88, 0)
     }
 
+    // Keep the rear equipment on the drawer so it travels on the same rails.
+    const rear = -DEPTH / 2 + 0.04
+    const back = (mesh: THREE.Mesh, x: number, dy: number, lift = 0) => {
+      mesh.position.set(x, dy, rear - lift)
+      group.add(mesh)
+    }
+    const vent = (x: number, count: number, length: number) => {
+      for (let i = 0; i < count; i++) {
+        back(box(0.043, length, 0.035, recess), x + i * 0.081, 0)
+      }
+    }
+    const socket = (x: number, dy: number) => {
+      back(box(0.29, 0.23, 0.052, frame), x, dy)
+      back(box(0.19, 0.13, 0.03, recess), x, dy, 0.03)
+      for (const dx of [-0.052, 0, 0.052]) {
+        back(box(0.018, 0.048, 0.025, steel), x + dx, dy + (dx ? -0.015 : 0.02), 0.05)
+      }
+    }
+    if (item.kind === 'server') {
+      // Two exhaust fans, grille bars and redundant power supplies.
+      for (const center of [-0.24, 0.5]) {
+        back(box(0.69, 0.70, 0.045, side), center, 0)
+        for (const [radius, lift, material] of [[0.32, 0.03, recess], [0.084, 0.055, steel]] as const) {
+          const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.03, 24), material)
+          disc.rotation.x = Math.PI / 2
+          back(disc, center, 0, lift)
+        }
+        for (let i = -3; i <= 3; i++) {
+          const width = 2 * Math.sqrt(0.32 ** 2 - (i * 0.082) ** 2)
+          back(box(width, 0.022, 0.02, trim), center, i * 0.082, 0.048)
+        }
+      }
+      for (const dy of [-0.19, 0.19]) {
+        back(box(0.47, 0.34, 0.035, lid), -0.88, dy)
+        socket(-0.92, dy)
+        back(box(0.05, 0.05, 0.03, dark), -0.71, dy, 0.024)
+      }
+      vent(0.94, 3, 0.62)
+    } else if (height === 1) {
+      vent(-1.07, 9, 0.105)
+      vent(0.43, 9, 0.105)
+      for (let i = 0; i < 4; i++) {
+        const x = -0.27 + i * 0.18
+        back(box(0.13, 0.092, 0.04, dark), x, 0)
+        const light = box(0.04, 0.035, 0.02, ledMaterial)
+        back(light, x + 0.04, 0.042, 0.02)
+        leds.push(light)
+      }
+    } else if (item.kind === 'storage') {
+      for (const sign of [-1, 1]) socket(sign * 0.95, 0)
+      vent(-0.68, 18, 0.25)
+    } else {
+      // A serial plate with a striped barcode and two mounting screws.
+      back(box(1.36, 0.28, 0.045, lid), 0, 0)
+      for (const sign of [-1, 1]) back(box(0.06, 0.06, 0.03, dark), sign * 0.59, 0, 0.025)
+      let x = -0.49
+      for (const width of [1, 2, 1, 1, 3, 2, 1, 2, 2, 1, 3, 1, 1, 2]) {
+        back(box(width * 0.026, 0.17, 0.022, recess), x, 0, 0.027)
+        x += width * 0.026 + 0.031
+      }
+      vent(-1.07, 4, 0.21)
+      vent(0.83, 4, 0.21)
+    }
+
+    // Runners and a row of cooling slots are visible in profile.
+    for (const sign of [-1, 1]) {
+      const x = sign * (WIDTH / 2 - 0.019)
+      const rail = box(0.017, 0.04, 1.58, trim)
+      rail.position.set(x, -h / 2 + 0.076, 0)
+      group.add(rail)
+      if (height > 1) {
+        for (let slot = 0; slot < 7; slot++) {
+          const slit = box(0.018, h * 0.37, 0.045, recess)
+          slit.position.set(x, 0.04, -0.72 + slot * 0.094)
+          group.add(slit)
+        }
+      }
+    }
+
+    batchParts(classic)
+    batchParts(modern)
     batchParts(group)
     rack.add(group)
     units.set(item.id, group)
@@ -291,27 +395,49 @@ export function buildRack() {
   batchParts(original)
   batchParts(industrial)
 
+  const flex: (() => void)[] = []
   // The cable runs stay off the clickable unit layer.
   if (patchY !== undefined && switchY !== undefined) {
-    for (const [start, end] of [[1, 4], [10, 14]]) {
-      const a = portX(start)
-      const b = portX(end)
-      const from = patchY - 0.015
-      const to = switchY - 0.015
+    // The rear looms are part of the industrial frame. The guide can
+    // independently show or hide the two patch leads on the front.
+    for (const [a, b, rear] of [
+      [portX(1), portX(4), false], [portX(10), portX(14), false],
+      [-0.27, 0.09, true], [0.27, -0.09, true],
+    ] as const) {
+      const parent = rear ? industrial : cables
+      const sign = rear ? -1 : 1
+      const from = patchY - (rear ? 0 : 0.015)
+      const to = switchY - (rear ? 0 : 0.015)
       const path = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(a, from, 0.91),
-        new THREE.Vector3(a, from, 1.09),
-        new THREE.Vector3(a + 0.05, from - 0.25, 1.24),
-        new THREE.Vector3((a + b) / 2, to - 0.075, 1.21),
-        new THREE.Vector3(b, to - 0.05, 1.1),
-        new THREE.Vector3(b, to, 0.91),
+        new THREE.Vector3(a, from, sign * 0.91),
+        new THREE.Vector3(a, from, sign * 1.09),
+        new THREE.Vector3(a + (rear ? a : 0.05), from - 0.25, sign * 1.24),
+        new THREE.Vector3((a + b) / 2, to - (rear ? 0.19 : 0.075), sign * 1.21),
+        new THREE.Vector3(b, to - 0.05, sign * 1.1),
+        new THREE.Vector3(b, to, sign * 0.91),
       ])
       for (const [x, y] of [[a, from], [b, to]]) {
         const plug = box(0.078, 0.07, 0.11, trim)
-        plug.position.set(x, y, 0.97)
-        cables.add(plug)
+        plug.position.set(x, y, sign * 0.97)
+        parent.add(plug)
+        const socket = sockets[y === from ? 0 : 1]
+        flex.push(() => { plug.position.z = sign * 0.97 + socket.position.z })
       }
-      cables.add(new THREE.Mesh(new THREE.TubeGeometry(path, 32, 0.027, 8), steel))
+      // Bend the cable between the moving sockets, keeping each plug straight.
+      const tube = new THREE.TubeGeometry(path, 32, 0.027, 8)
+      const vertices = tube.attributes.position
+      const rest = vertices.clone()
+      flex.push(() => {
+        for (let i = 0; i < vertices.count; i++) {
+          const t = THREE.MathUtils.smoothstep(tube.attributes.uv.getX(i), 0, 1)
+          const offset = THREE.MathUtils.lerp(sockets[0].position.z, sockets[1].position.z, t)
+          vertices.setZ(i, rest.getZ(i) + offset)
+        }
+        vertices.needsUpdate = true
+        tube.computeVertexNormals()
+        tube.computeBoundingSphere()
+      })
+      parent.add(new THREE.Mesh(tube, steel))
     }
   }
   const shadows = (on: boolean) => {
@@ -325,5 +451,11 @@ export function buildRack() {
     faceMap.dispose()
     lidMap.dispose()
   }
-  return { rack, units, leds, height: rackHeight, original, industrial, cables, cursor, shadows, disposeMaps }
+  const syncParts = () => {
+    for (const [id, parts] of details) {
+      for (const part of parts) part.position.z = units.get(id)!.position.z
+    }
+    for (const bend of flex) bend()
+  }
+  return { rack, units, cases, syncParts, leds, height: rackHeight, original, industrial, cables, cursor, shadows, disposeMaps }
 }
