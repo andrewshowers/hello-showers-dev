@@ -8,7 +8,8 @@ export default defineConfig({
   // cloudflare() runs the site in Cloudflare's own runtime during `npm run dev`,
   // so what you test locally matches what gets deployed.
   // tailwindcss() turns the Tailwind classes we use into CSS.
-  plugins: [react(), tailwindcss(), cloudflare()],
+  // Concurrent agent runs do not need a shared debugger port.
+  plugins: [react(), tailwindcss(), cloudflare({ inspectorPort: process.env.AGENT_PORT_BASE ? false : undefined })],
   build: {
     // Vite warns about files over 500 kB. The rack's file (three.js) is about
     // 550 kB on purpose: it loads on its own, after the page, and not on
