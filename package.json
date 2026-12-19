@@ -12,8 +12,8 @@
     "typecheck": "tsc -b",
     "export:data": "bash scripts/export-data.sh",
     "test:browser": "playwright test",
-    "test:db": "supabase db start && supabase test db && node scripts/check-items.mjs",
-    "db:stop": "supabase stop"
+    "test:db": "bash scripts/local-db.sh test",
+    "db:stop": "bash scripts/local-db.sh stop"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",

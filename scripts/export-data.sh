@@ -14,15 +14,15 @@ case "$directory/" in
   "$PWD/"*) echo "Choose a backup directory outside the repository." >&2; exit 1 ;;
 esac
 
-target=()
+command=(bash scripts/local-db.sh db dump)
 if [[ $1 == hosted ]]; then
-  target=(--remote)
+  command=(supabase db dump --remote)
 fi
 
 # Only publish a complete file. A failed dump shouldn't replace a good one.
 work=$(mktemp -d "$directory/.export.XXXXXXXX")
 trap 'rm -f "$work/data.sql"; rmdir "$work"' EXIT
-supabase db dump "${target[@]}" --data-only --schema public --exclude public.items \
+"${command[@]}" --data-only --schema public --exclude public.items \
   --use-copy --file "$work/data.sql"
 for table in guestbook comments likes; do
   grep -Eq "^COPY \"?public\"?\.\"?${table}\"? " "$work/data.sql" || {
