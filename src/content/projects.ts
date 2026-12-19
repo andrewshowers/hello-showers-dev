@@ -49,4 +49,13 @@ export const projects: Project[] = [
       'This site: a worked example for people learning to build with React, Supabase, Cloudflare, and AI tools. The repo is built in small steps you can follow.',
     links: [{ label: 'Source', url: 'https://github.com/andrewshowers/hello-showers-dev' }],
   },
+  {
+    id: 'agent-workflow',
+    name: 'How I work with AI',
+    stack: 'GitHub · Claude Code · Codex',
+    status: 'In use · Evolving',
+    art: '○───┬───►\n    │   │\n    └───┘',
+    summary:
+      'Most of the time, developing a new feature starts with a conversation with Claude Code on my laptop.',
+  },
 ]

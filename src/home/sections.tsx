@@ -15,6 +15,18 @@ import { projects } from '../content/projects'
 import { setup } from '../content/setup'
 import { LazyGuestbook } from './LazyGuestbook'
 import { LazyComments, LazyLikes } from './LazyReactions'
+import { ProjectDetail } from './ProjectDetail'
+import { guideId, originalId, variantId } from './guidePreview'
+
+const listedProjects = [...projects]
+if (import.meta.env.DEV) {
+  const guide = projects.find(project => project.id === guideId)!
+  const stack = 'Local preview · Compare both drafts'
+  listedProjects.push(
+    { ...guide, id: originalId, name: 'AI · Original draft', stack },
+    { ...guide, id: variantId, name: 'AI · Personal draft', stack },
+  )
+}
 
 // Tailwind classes shared by the lists inside the windows.
 const list = 'border-t border-line'
@@ -35,6 +47,7 @@ export type Section = {
 
 // Something inside a section that gets a window of its own.
 export type Item = {
+  article?: boolean
   id: string
   title: string
   body: () => ReactNode
@@ -70,6 +83,7 @@ export const sections: Section[] = [
             </dl>
           </section>
         ))}
+        <Link to="/projects/agent-workflow">How I work with AI</Link>
       </div>
     ),
   },
@@ -82,7 +96,7 @@ export const sections: Section[] = [
     // The list: one line per project. Each opens its own window.
     body: (here, openItem) => (
       <ul className={list}>
-        {projects.map((project) => (
+        {listedProjects.map((project) => (
           <li key={project.id}>
             <Link
               to={`${here}/${project.id}`}
@@ -103,35 +117,11 @@ export const sections: Section[] = [
       </ul>
     ),
     // Each project's own window: the whole summary and its links.
-    items: projects.map((project) => ({
+    items: listedProjects.map((project) => ({
       id: project.id,
       title: project.name,
-      body: () => (
-        <>
-          <div className="mb-4 flex items-center gap-4 border-b border-line pb-4">
-            <span aria-hidden="true" className="whitespace-pre text-xs/none">{project.art}</span>
-            <div className="text-xs">
-              <span className="block uppercase tracking-widest">{project.status}</span>
-              <span className="text-dim">{project.stack}</span>
-            </div>
-          </div>
-          <p>{project.summary}</p>
-          {project.links && (
-            <>
-              <h3>Links</h3>
-              <ul className={list}>
-                {project.links.map((link) => (
-                  <li key={link.url} className="border-b border-line py-2">
-                    <a href={link.url}>{link.label}</a>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {/* The id matches the window's path, and its row in the database. */}
-          <LazyLikes itemId={`projects/${project.id}`} />
-        </>
-      ),
+      article: [guideId, originalId, variantId].includes(project.id),
+      body: () => <ProjectDetail project={project} />,
     })),
   },
   {

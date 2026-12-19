@@ -147,6 +147,7 @@ export function Home() {
     // Motion keeps fades but skips movement, for every animation inside.
     <MotionConfig reducedMotion="user">
       <div
+        data-effects={effects ? 'on' : 'off'}
         className="min-h-screen bg-paper font-mono text-sm/[1.55] text-ink"
         // Clicking empty space (not a link, button or window) closes the top
         // window, like clicking outside a dialog.
@@ -285,12 +286,12 @@ export function Home() {
         <AnimatePresence mode="wait">
           {active && item && (
             <Window
-              key={active.id}
+              key={item.article ? item.id : active.id}
               title={item.title}
               path={`/${active.id}/${item.id}`}
               onClose={() => navigate(sectionPath)}
               bounds={screen}
-              place="detail"
+              place={item.article ? 'article' : 'detail'}
               inactive={!!help || frontList}
               blocked={!!help}
               onActivate={() => setRaisedList(null)}

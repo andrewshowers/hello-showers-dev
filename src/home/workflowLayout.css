@@ -1,0 +1,108 @@
+/* Only the combined guide uses these desktop sizes. Keep the reader, drafts
+   and phone layouts independent. Widths include the sidebar and gutters. */
+@media (min-width: 48rem) {
+  [data-workflow-window] {
+    --guide-width: 62rem;
+    --guide-height: 88vh;
+    --guide-sidebar: 12rem;
+    --guide-article: 44rem;
+    --guide-gutter: 2rem;
+    --guide-font: .9375rem;
+    --guide-leading: 1.7;
+    --guide-center: 0;
+    --guide-small: .75rem;
+  }
+  [data-workflow-window="normal"] {
+    width: min(var(--guide-width), 100vw - 2rem);
+    height: var(--guide-height);
+    left: max(1rem, (100vw - var(--guide-width)) / 2);
+    top: calc((100vh - var(--guide-height)) / 2);
+  }
+  [data-workflow-window] .personal-guide {
+    /* A matching space on the right centers just the article. Give that
+       space back on narrow screens before squeezing the text column. */
+    --balance: calc(var(--guide-center) * var(--guide-sidebar));
+    /* Include the one-pixel rule between the navigation and the article. */
+    max-width: calc(var(--guide-sidebar) + 1px + var(--guide-article) + 2 * var(--guide-gutter) + var(--balance));
+    grid-template-columns: var(--guide-sidebar) minmax(0, 1fr)
+      clamp(0px, 100% - var(--guide-sidebar) - 32rem, var(--balance));
+  }
+  [data-workflow-window] .personal-guide > nav {
+    max-height: calc(var(--guide-height) - 3rem);
+  }
+  [data-workflow-window="expanded"] .personal-guide > nav {
+    max-height: calc(100vh - 4rem);
+  }
+  [data-workflow-window] .personal-guide article {
+    padding-inline: var(--guide-gutter);
+    font-size: var(--guide-font);
+    line-height: var(--guide-leading);
+  }
+  [data-workflow-window] .personal-guide .guide-heading h4 {
+    font-size: max(1rem, 1.08em);
+  }
+}
+
+@media (min-width: 64rem) {
+  [data-workflow-window] { --guide-gutter: 3rem; }
+  [data-workflow-window="expanded"] {
+    --guide-article: 46rem;
+    --guide-font: 1.0625rem;
+    --guide-leading: 1.8;
+  }
+}
+
+/* Keep the body near 80 monospace characters per line in a window and
+   about 72 when maximized, regardless of the monitor's extra width. */
+@media (min-width: 90rem) {
+  [data-workflow-window] {
+    --guide-width: 68.75rem;
+    --guide-height: 90vh;
+    --guide-sidebar: 13.5rem;
+    --guide-article: 47.75rem;
+    --guide-gutter: 3.75rem;
+    --guide-font: 1rem;
+    --guide-small: .8125rem;
+  }
+  [data-workflow-window="expanded"] {
+    --guide-article: 51rem;
+    --guide-font: 1.1875rem;
+    --guide-small: .875rem;
+    --guide-center: 1;
+  }
+  [data-workflow-window] .personal-guide :is(.text-xs, .machine pre, .heading-link) {
+    font-size: var(--guide-small);
+  }
+  [data-workflow-window] .personal-guide :is(.text-sm, [role="group"] button) {
+    font-size: calc(var(--guide-small) + .125rem);
+  }
+  [data-workflow-window] .personal-guide article > section { padding-block: 2em; }
+  [data-workflow-window] .personal-guide article > section > h3 {
+    font-size: var(--guide-font);
+    line-height: 1.35;
+  }
+  [data-workflow-window] .personal-guide h3 > span:first-child {
+    font-size: calc(var(--guide-small) - .0625rem);
+  }
+  [data-workflow-window] .personal-guide h3 > span:last-child { font-size: 1.35em; }
+  [data-workflow-window] .personal-guide section:first-child h3 > span:last-child { font-size: 1.9em; }
+  [data-workflow-window] .personal-guide p { margin-bottom: 1em; text-wrap: pretty; }
+  [data-workflow-window] .handoff .machine:not(:last-child)::after { top: 3em; }
+}
+
+@media (min-width: 120rem) {
+  [data-workflow-window] {
+    --guide-width: 75rem;
+    --guide-height: 92vh;
+    --guide-sidebar: 15rem;
+    --guide-article: 51rem;
+    --guide-gutter: 4.5rem;
+    --guide-font: 1.0625rem;
+    --guide-small: .875rem;
+  }
+  [data-workflow-window="expanded"] {
+    --guide-article: 56rem;
+    --guide-font: 1.3125rem;
+    --guide-small: .9375rem;
+  }
+}

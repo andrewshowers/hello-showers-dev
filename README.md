@@ -21,7 +21,11 @@ I've built this site with a notable amount of help from AI (Claude Code +
 Codex). Part of what I want to show with this project is how you can use
 these tools to build something that otherwise might feel daunting.
 
-I also think it's important to make an effort to understand what the hell
+[How I work with AI](https://hello.showers.dev/projects/agent-workflow)
+walks through how I build features for this site, from talking through an
+idea with Claude on my laptop to reviewing a pull request and deploying it.
+
+I also think it's important to make an effort to understand what
 you're building, so if you're here to learn, I encourage you not to one-shot
 your website.
 
