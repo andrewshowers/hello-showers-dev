@@ -15,6 +15,23 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
   `main`, with `npx cf deploy`. Cloudflare config is `cloudflare.config.ts`
   (the Cloudflare Vite plugin no longer reads `wrangler.jsonc`).
 
+### Running tests in parallel checkouts
+
+- Keep the assigned `AGENT_PORT_BASE` exported for the whole run, including
+  `npm run db:stop`. If assigning ports yourself, give each checkout a different
+  block of 100 free ports and set the base to its first port.
+- `npm run test:browser` uses `PORT`, then `AGENT_PORT_BASE`, then 5198.
+  If `PORT` is already set, keep it at the base or unset it.
+- `npm run test:db`, `npm run db:stop` and local data exports use
+  `scripts/local-db.sh`. It sets `SUPABASE_PROJECT_ID` to
+  `hello-showers-dev-<base>` and the Supabase port variables to offsets
+  20–29 from the base (`SUPABASE_DB_PORT` is base + 22). With no base,
+  the CLI uses its usual settings from `supabase/config.jsonc`
+  (project `hello-showers-dev`, database port 54322).
+- For other local commands use the same wrapper, for example
+  `npx -c 'bash scripts/local-db.sh migration up --local'`.
+  A direct `npx supabase` command doesn't read `AGENT_PORT_BASE`.
+
 ## Rules
 
 - **Work happens in the private workshop repo**

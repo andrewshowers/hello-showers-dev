@@ -371,11 +371,12 @@ I built a database from scratch. There's a wrinkle when you switch tags,
 too. Git changes the files, but `npm run db:stop` keeps the database.
 That can leave you running step 6's tests against step 5's tables.
 
-**Only if this is a throwaway database**, run `npx supabase stop --no-backup`
+**Only if this is a throwaway database**, run `npm run db:stop -- --no-backup`
 before switching tags. That deletes this project's local Supabase data,
 so the next `npm run test:db` builds a fresh database from the new tag.
 Even a second copy of this repo on the same computer uses the same local
-database by default.
+database by default. To run tests side by side, give each checkout its own
+`AGENT_PORT_BASE` as described in [CLAUDE.md](CLAUDE.md#running-tests-in-parallel-checkouts).
 
 ### 6. Give a post a conversation · `06-likes-comments`
 
