@@ -196,8 +196,11 @@ export function Architecture() {
         <li>Never resolve a reviewer’s threads.</li>
       </ul>
       <p>
-        Branch protection enforces the first two rules. The others rely on agent settings and
-        instructions. The scheduler, <code>agent-runner</code>, manages the workflow labels separately.
+        In this repo, GitHub blocks direct pushes to the default branch and requires a passing
+        test before a pull request can merge. A collaborator with write access can merge it
+        without my approval. I rely on agent settings and instructions to keep merges in my
+        hands and enforce the other rules. The scheduler, <code>agent-runner</code>, manages
+        the workflow labels separately.
       </p>
       <p>
         For assignments and comments, <code>agent-runner</code> checks that the person who assigned
