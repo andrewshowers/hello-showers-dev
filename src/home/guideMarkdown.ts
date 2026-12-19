@@ -1,4 +1,4 @@
-import { guideDate } from './guidePreview'
+import { guideDate } from './guide'
 
 // Serialize only the article, never the navigation, reactions or account UI.
 // Interactive sections supply their full set of choices, even when collapsed.

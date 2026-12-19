@@ -1,22 +1,14 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
 import type { Project } from '../content/projects'
-import { guideId, originalId, variantId } from './guidePreview'
+import { guideId } from './guide'
 import { LazyLikes } from './LazyReactions'
 
-const WorkflowGuide = lazy(() => import('../content/PersonalWorkflow'))
-const OriginalDraft = import.meta.env.DEV ? lazy(() => import('../content/AgentWorkflow')) : null
+// The guide is long, so it loads only when someone opens it.
+const WorkflowGuide = lazy(() => import('../content/AgentWorkflow'))
 
 export function ProjectDetail({ project }: { project: Project }) {
-  if (OriginalDraft && project.id === originalId) {
-    return (
-      <Suspense fallback={<p className="p-5">Loading the original draft…</p>}>
-        <OriginalDraft project={project} />
-      </Suspense>
-    )
-  }
-
-  if (project.id === guideId || project.id === variantId) {
+  if (project.id === guideId) {
     return (
       <Suspense fallback={<p className="p-5">Loading the walkthrough…</p>}>
         <WorkflowGuide project={project} />

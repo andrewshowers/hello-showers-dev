@@ -5,12 +5,9 @@
 // Motion (motion.dev) animates it in and out, and handles the dragging.
 
 import { animate, motion, useReducedMotion, useDragControls, useMotionValue } from 'motion/react'
-import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { PHONE, useMediaQuery } from './hooks'
-import { guideId } from './guidePreview'
 import './workflowLayout.css'
-
-const LayoutControls = import.meta.env.DEV ? lazy(() => import('./GuideLayoutControls')) : null
 
 type Props = {
   title: string
@@ -21,7 +18,7 @@ type Props = {
   bounds: RefObject<HTMLElement | null>
   // "detail" windows (a project, opened from the Projects window) open a
   // little to the right and lower, so the window they came from still shows.
-  // Articles get a wider, centered reading window.
+  // "article" is the AI guide: workflowLayout.css sizes and centres it.
   // "help" is the small shortcuts or console window, centred on top.
   place?: 'main' | 'detail' | 'article' | 'help'
   // Behind the other open window: drawn lower, with a dim border.
@@ -43,7 +40,7 @@ type Props = {
 // Where each kind of window opens. min() keeps a detail window on screen
 // when the browser is narrow.
 const placement = {
-  article: 'md:top-[6vh] md:left-[max(1rem,calc(50vw-31rem))] md:w-[min(62rem,calc(100vw-2rem))] md:h-[88vh] md:max-h-[88vh]!',
+  article: 'md:max-h-none!',
   help: 'top-[18vh] left-[max(1rem,calc(50vw-15rem))] w-[min(30rem,calc(100vw-2rem))]',
   main: 'top-[12vh] left-[clamp(1rem,22vw,30rem)] w-[min(36rem,calc(100vw-2rem))]',
   projects: 'top-[12vh] left-[max(1rem,calc(50vw-33.5rem))] w-[min(36rem,calc(100vw-2rem))]',
@@ -67,14 +64,14 @@ export function Window({
   // Maximized: fills the screen (double-click the title bar, or □).
   const [expanded, setExpanded] = useState(false)
   const maximized = expanded && !isPhone
-  const workflow = path === '/projects/' + guideId
+  const workflow = place === 'article'
   const reduced = useReducedMotion()
   const positionKey = place === 'detail' ? 'detail' : path
   const x = useMotionValue(isPhone ? 0 : positions.get(positionKey)?.x ?? 0)
   const y = useMotionValue(isPhone ? 0 : positions.get(positionKey)?.y ?? 0)
   const layout = maximized
     ? 'inset-2 max-h-none!'
-    : workflow ? 'md:max-h-none!' : placement[path === '/projects' ? 'projects' : place]
+    : placement[path === '/projects' ? 'projects' : place]
   // Stacking order: help on top, then the active window, then the other.
   const layer = place === 'help' ? 40 : inactive ? 10 : 20
   // "Copy link" says "Copied" for two seconds afterwards.
@@ -212,11 +209,6 @@ export function Window({
             {copiedPath === path ? 'Copied' : 'Copy link'}
           </button>
         )}
-        {LayoutControls && workflow && !isPhone && (
-          <Suspense fallback={null}>
-            <LayoutControls panel={ref} expanded={maximized} />
-          </Suspense>
-        )}
         {!isPhone && (
           <button
             type="button"
@@ -239,7 +231,6 @@ export function Window({
       <div
         key={path}
         role="region"
-        data-expanded={maximized || undefined}
         aria-labelledby={titleId}
         tabIndex={0}
         className={`window-content overflow-auto overscroll-contain focus-visible:outline-offset-[-3px] ${

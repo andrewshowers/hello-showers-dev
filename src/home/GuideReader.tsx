@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { GuideFormats } from './GuideFormats'
 import { CopyAnchor } from './GuideHeading'
-import { chapterIds, chapterLabel, chapterMarkdown, guideDate, guideId, PersonalStyle, ReaderMode, readerPath } from './guidePreview'
+import { chapterIds, chapterLabel, chapterMarkdown, guideDate, guideId, ReaderMode, readerPath } from './guide'
 import './reader.css'
 
 export function GuideReader({ chapters }: { chapters: { label: string; title: string; body: ReactNode }[] }) {
@@ -17,7 +17,6 @@ export function GuideReader({ chapters }: { chapters: { label: string; title: st
 
   return (
     <ReaderMode.Provider value={true}>
-      <PersonalStyle.Provider value={true}>
         <main className="guide-reader">
           <title>How I work with AI · Reader view</title>
           <header>
@@ -46,7 +45,6 @@ export function GuideReader({ chapters }: { chapters: { label: string; title: st
             ))}
           </article>
         </main>
-      </PersonalStyle.Provider>
     </ReaderMode.Provider>
   )
 }

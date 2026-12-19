@@ -16,17 +16,7 @@ import { setup } from '../content/setup'
 import { LazyGuestbook } from './LazyGuestbook'
 import { LazyComments, LazyLikes } from './LazyReactions'
 import { ProjectDetail } from './ProjectDetail'
-import { guideId, originalId, variantId } from './guidePreview'
-
-const listedProjects = [...projects]
-if (import.meta.env.DEV) {
-  const guide = projects.find(project => project.id === guideId)!
-  const stack = 'Local preview · Compare both drafts'
-  listedProjects.push(
-    { ...guide, id: originalId, name: 'AI · Original draft', stack },
-    { ...guide, id: variantId, name: 'AI · Personal draft', stack },
-  )
-}
+import { guideId } from './guide'
 
 // Tailwind classes shared by the lists inside the windows.
 const list = 'border-t border-line'
@@ -96,7 +86,7 @@ export const sections: Section[] = [
     // The list: one line per project. Each opens its own window.
     body: (here, openItem) => (
       <ul className={list}>
-        {listedProjects.map((project) => (
+        {projects.map((project) => (
           <li key={project.id}>
             <Link
               to={`${here}/${project.id}`}
@@ -117,10 +107,11 @@ export const sections: Section[] = [
       </ul>
     ),
     // Each project's own window: the whole summary and its links.
-    items: listedProjects.map((project) => ({
+    items: projects.map((project) => ({
       id: project.id,
       title: project.name,
-      article: [guideId, originalId, variantId].includes(project.id),
+      // The guide gets a wider reading window (see Window.tsx).
+      article: project.id === guideId,
       body: () => <ProjectDetail project={project} />,
     })),
   },

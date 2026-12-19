@@ -1,63 +1,50 @@
 /* Leave room for the sticky chapter picker when jumping into the text.
    Applying the offset to the picker itself can scroll it to another chapter. */
-.window-content:has(.personal-guide) { scroll-padding-top: 0; }
-.personal-guide article :is([data-anchor], a, button, summary) { scroll-margin-top: 4rem; }
+.window-content:has(.workflow-guide) { scroll-padding-top: 0; }
+.workflow-guide article :is([data-anchor], a, button, summary) { scroll-margin-top: 4rem; }
 @media (min-width: 48rem) {
-  .personal-guide article :is([data-anchor], a, button, summary) { scroll-margin-top: 2rem; }
+  .workflow-guide article :is([data-anchor], a, button, summary) { scroll-margin-top: 2rem; }
 }
-.personal-guide h4 {
+.workflow-guide h4 {
   margin: 1.6rem 0 .75rem;
   font-size: 1rem;
   font-weight: 500;
   text-wrap: balance;
 }
-.personal-guide li h4, .personal-guide [aria-live] h4 { margin-top: 0; font-size: inherit; }
-.personal-guide p { margin-bottom: .95rem; }
-.personal-guide a:not(:hover) { text-decoration-color: var(--color-dim); }
-.personal-guide a:not(:hover, :focus-visible) [aria-hidden=true]:not(.activity) { color: var(--color-dim); }
-.personal-guide [data-reference^="agent:"],
-.personal-guide [data-reference^="model:"],
-.personal-guide [data-reference^="effort:"],
-.personal-guide [data-reference="needs-rebase"],
-.personal-guide code {
+.workflow-guide li h4, .workflow-guide [aria-live] h4 { margin-top: 0; font-size: inherit; }
+.workflow-guide p { margin-bottom: .95rem; }
+.workflow-guide a:not(:hover) { text-decoration-color: var(--color-dim); }
+.workflow-guide a:not(:hover, :focus-visible) [aria-hidden=true]:not(.activity) { color: var(--color-dim); }
+.workflow-guide [data-reference^="agent:"],
+.workflow-guide [data-reference^="model:"],
+.workflow-guide [data-reference^="effort:"],
+.workflow-guide [data-reference="needs-rebase"],
+.workflow-guide code {
   border: 1px solid var(--color-line);
   padding: 1px 4px;
   font-size: .85em;
 }
-.personal-guide .machine {
+.workflow-guide .machine {
   display: grid;
   justify-items: center;
   gap: .4rem;
   padding: .65rem 0;
   text-decoration: none;
 }
-.personal-guide .machine pre { font: 12px/1.15 var(--font-mono); }
-.personal-guide .machine strong { text-transform: uppercase; letter-spacing: .08em; margin: .3rem 0; }
-.personal-guide .map-line {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .5rem;
-  padding: 8px;
-  min-height: 44px;
-  text-decoration: none;
-  border-left: 1px solid var(--color-dim);
-}
-.personal-guide .map-line :last-child { margin-left: auto; }
-.personal-guide .map-line:not(:hover) span,
-.personal-guide .signal { color: var(--color-dim); }
-.personal-guide .signal { text-align: center; line-height: 1.6rem; }
+.workflow-guide .machine pre { font: 12px/1.15 var(--font-mono); }
+.workflow-guide .machine strong { text-transform: uppercase; letter-spacing: .08em; margin: .3rem 0; }
+.workflow-guide .signal { color: var(--color-dim); text-align: center; line-height: 1.6rem; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-effects="on"] .personal-guide .activity { animation: activity 1.8s steps(2) 2; }
-  [data-effects="on"] .personal-guide .signal { animation: transmit 1.5s ease-in-out 3; }
+  [data-effects="on"] .workflow-guide .activity { animation: activity 1.8s steps(2) 2; }
+  [data-effects="on"] .workflow-guide .signal { animation: transmit 1.5s ease-in-out 3; }
 }
 @keyframes activity { 50% { opacity: .25; } }
 @keyframes transmit { 0% { transform: translateY(-3px); } 50% {color: var(--color-ink);} 100% {transform: translateY(3px);} }
 
 /* A quiet permalink beside the text. Leave it visible on touch screens. */
 .guide-heading { position: relative; padding-right: 2.5rem; }
-.personal-guide .guide-heading h4 { font-size: 1rem; font-weight: 600; }
-.personal-guide aside .guide-heading h4 { margin-top: 0; }
+.workflow-guide .guide-heading h4 { font-size: 1rem; font-weight: 600; }
+.workflow-guide aside .guide-heading h4 { margin-top: 0; }
 .bot-heading h4 { display: flex; gap: .75rem; align-items: center; }
 .heading-link {
   position: absolute;
@@ -75,14 +62,7 @@
 
 /* Keep a little more room for text on the narrowest phones. */
 @media (min-width: 23rem) {
-  .personal-guide article { font-size: .9375rem; line-height: 1.7; }
-}
-
-/* The earlier draft keeps its original maximized layout. */
-@media (min-width: 64rem) {
-  :where([data-expanded=true]) .personal-guide { max-width: 64rem; }
-  :where([data-expanded=true]) .personal-guide article { font-size: 1.0625rem; line-height: 1.8; }
-  :where([data-expanded=true]) .personal-guide .guide-heading h4 { font-size: 1.15rem; }
+  .workflow-guide article { font-size: .9375rem; line-height: 1.7; }
 }
 
 .handoff { container-type: inline-size; }

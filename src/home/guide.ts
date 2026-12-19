@@ -1,14 +1,9 @@
 import { createContext } from 'react'
 
-export const PersonalStyle = createContext(false)
-
-// Only the combined guide has a database item. Earlier drafts are local previews.
+// The guide lives at /projects/agent-workflow. Its id also names its row in
+// the database, which is what visitors like.
 export const guideId = 'agent-workflow'
-export const originalId = 'agent-workflow-original'
-export const originalPath = '/projects/' + originalId
-export const variantId = 'agent-workflow-personalized'
-export const variantPath = '/projects/' + variantId
-export const comparisonPath = variantPath + '/compare'
+export const readerPath = '/projects/' + guideId + '/read'
 export const chapterIds = ['overview', 'workflow', 'decisions', 'architecture', 'limitations']
 export const guideDate = '19 December 2026'
 
@@ -30,12 +25,5 @@ export const workflowSteps = [
   ['ship', 'Merge and deploy'],
 ]
 
-// A link to a specific workflow step should open that chapter in both panes.
-export function chapterFor(hash: string) {
-  const id = hash.slice(1)
-  if (workflowSteps.some(([anchor]) => anchor === id)) return 'workflow'
-  return chapterIds.includes(id) ? id : 'overview'
-}
-
-export const readerPath = '/projects/' + guideId + '/read'
+// True inside the reader view, which shows every choice as plain text.
 export const ReaderMode = createContext(false)

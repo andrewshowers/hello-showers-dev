@@ -1,6 +1,6 @@
 import { useContext, useState, useEffect, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
-import { comparisonPath, guideId, ReaderMode } from './guidePreview'
+import { guideId, ReaderMode } from './guide'
 
 export function CopyAnchor({ path, anchor, label, compact = false }: {
   path: string; anchor: string; label: string; compact?: boolean
@@ -36,7 +36,7 @@ export function GuideHeading({ anchor, label, children, number, className = '' }
 }) {
   const { pathname } = useLocation()
   const Heading = useContext(ReaderMode) ? 'h3' : 'h4'
-  const shareable = pathname !== comparisonPath && pathname.startsWith('/projects/' + guideId)
+  const shareable = pathname.startsWith('/projects/' + guideId)
   return (
     <div className={`guide-heading ${className}`}>
       <Heading tabIndex={-1} data-anchor={anchor}>

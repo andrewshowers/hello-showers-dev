@@ -1,6 +1,6 @@
 import { useContext, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
-import { guideId, ReaderMode } from '../home/guidePreview'
+import { guideId, ReaderMode } from '../home/guide'
 import { CopyAnchor, GuideHeading } from '../home/GuideHeading'
 import { GuideLink } from '../home/ProjectGuide'
 import { sources } from './agentSources'
@@ -66,37 +66,6 @@ const steps = [
 ]
 
 function Diagram() {
-  return (
-    <figure className="my-5 bg-paper p-3 sm:p-5">
-      <figcaption className="mb-4 text-xs text-dim">Open a component to read its description and source.</figcaption>
-      <div className="text-center">My laptop · Claude Code + gh</div>
-      <div className="py-1 text-center text-xs text-dim">↓ My personal account</div>
-      <div className="border border-dim p-2 text-center">GitHub · Issues, labels, comments &amp; PRs</div>
-      <div className="py-2 text-center text-xs text-dim">↓ Poll for work</div>
-      <div className="border border-line p-2 sm:p-4">
-        <div className="mb-3 text-xs uppercase tracking-widest text-dim">[ Devbox ]</div>
-        {steps.map(step => (
-          <div key={step.name}>
-            <Reference name={step.name} task={step.task}>
-              <p>{step.text}</p>
-              <GuideLink source href={step.url}>View {step.name} on GitHub</GuideLink>
-            </Reference>
-            <div aria-hidden="true" className="text-center text-dim">↓</div>
-          </div>
-        ))}
-        <div className="grid grid-cols-2 gap-2 text-center text-xs sm:text-sm">
-          <div className="border border-line py-2">Claude Code</div>
-          <div className="border border-line py-2">Codex</div>
-        </div>
-        <div aria-hidden="true" className="text-center text-dim">↓</div>
-        <div className="text-center">gh · @showers-bot</div>
-      </div>
-      <div className="mt-3 text-center text-xs">↩ Back to GitHub for my review</div>
-    </figure>
-  )
-}
-
-function ParallelDiagram() {
   return (
     <figure className="my-6 border-y border-line bg-paper p-3 sm:p-5">
       <figcaption className="mb-4 flex flex-wrap justify-between gap-2 text-xs">
@@ -173,35 +142,24 @@ function LabelKey() {
   )
 }
 
-export function Architecture({ personal = false, combined = false }: { personal?: boolean; combined?: boolean }) {
+export function Architecture() {
   return (
     <>
-      {combined ? (
-        <>
-          <p>So what does it actually take to get all of this working?</p>
-          <p>Well, that depends on how many of the things I already had running in my house we’re counting.</p>
-          <p>
-            GitHub already handles accounts, permissions, issues, assignments, notifications and code reviews.
-            Claude Code and Codex can both run without an interactive terminal.
-          </p>
-          <p>I already have a computer sitting in my house that runs 24/7.</p>
-          <p>I just needed to figure out how to get all three talking to each other.</p>
-          <p>
-            That’s where the two Python scripts come in. Like most things in my homelab,
-            I manage their installation and configuration with <GuideLink href="https://docs.ansible.com/">Ansible</GuideLink>.
-            You can follow along in my <GuideLink source href={sources.homelab}>public homelab repository</GuideLink>.
-            The <code>.j2</code> files are templates Ansible fills in when it installs the scripts.
-          </p>
-        </>
-      ) : (
-        <p>
-          Two Python scripts, a systemd timer and a few GitHub conventions handle most of the work.
-          I configure the devbox with <GuideLink href="https://docs.ansible.com/">Ansible</GuideLink>.
-          The files in my <GuideLink source href={sources.homelab}>public homelab repository</GuideLink>{' '}
-          ending in <code>.j2</code> are templates that Ansible fills in when it installs them.
-        </p>
-      )}
-      {personal ? <ParallelDiagram /> : <Diagram />}
+      <p>So what does it actually take to get all of this working?</p>
+      <p>Well, that depends on how many of the things I already had running in my house we’re counting.</p>
+      <p>
+        GitHub already handles accounts, permissions, issues, assignments, notifications and code reviews.
+        Claude Code and Codex can both run without an interactive terminal.
+      </p>
+      <p>I already have a computer sitting in my house that runs 24/7.</p>
+      <p>I just needed to figure out how to get all three talking to each other.</p>
+      <p>
+        That’s where the two Python scripts come in. Like most things in my homelab,
+        I manage their installation and configuration with <GuideLink href="https://docs.ansible.com/">Ansible</GuideLink>.
+        You can follow along in my <GuideLink source href={sources.homelab}>public homelab repository</GuideLink>.
+        The <code>.j2</code> files are templates Ansible fills in when it installs the scripts.
+      </p>
+      <Diagram />
       <div className="grid gap-1">
         <Reference name="commit-msg" task="Agent attribution">
           <p>
@@ -226,13 +184,7 @@ export function Architecture({ personal = false, combined = false }: { personal?
         A PR keeps its last agent and model unless I override them. New issues use my defaults.
         <span data-skip-md=""> Pick a label to see what it does.</span>
       </p>
-      {combined ? <LabelKey /> : (
-        <div className="mt-4 grid gap-1">
-          {labels.map(([name, task, text]) => (
-            <Reference key={name} name={name} task={task}>{text}</Reference>
-          ))}
-        </div>
-      )}
+      <LabelKey />
 
       <GuideHeading anchor="permissions" label="Permissions and trust" />
       <p>I’ve set a few rules for unattended coding agents.</p>

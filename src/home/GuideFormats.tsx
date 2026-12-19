@@ -1,6 +1,6 @@
 import { useState, useEffect, type RefObject } from 'react'
 import { guideMarkdown } from './guideMarkdown'
-import { readerPath } from './guidePreview'
+import { readerPath } from './guide'
 
 export function GuideFormats({ article, reading = false, anchor = '' }: {
   article: RefObject<HTMLElement | null>

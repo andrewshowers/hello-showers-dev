@@ -1,5 +1,6 @@
-/* Only the combined guide uses these desktop sizes. Keep the reader, drafts
-   and phone layouts independent. Widths include the sidebar and gutters. */
+/* Desktop sizes for the AI guide's window, normal and maximized. The reader
+   view and phones have their own layouts. Widths include the sidebar and
+   gutters. */
 @media (min-width: 48rem) {
   [data-workflow-window] {
     --guide-width: 62rem;
@@ -18,7 +19,7 @@
     left: max(1rem, (100vw - var(--guide-width)) / 2);
     top: calc((100vh - var(--guide-height)) / 2);
   }
-  [data-workflow-window] .personal-guide {
+  [data-workflow-window] .workflow-guide {
     /* A matching space on the right centers just the article. Give that
        space back on narrow screens before squeezing the text column. */
     --balance: calc(var(--guide-center) * var(--guide-sidebar));
@@ -27,18 +28,18 @@
     grid-template-columns: var(--guide-sidebar) minmax(0, 1fr)
       clamp(0px, 100% - var(--guide-sidebar) - 32rem, var(--balance));
   }
-  [data-workflow-window] .personal-guide > nav {
+  [data-workflow-window] .workflow-guide > nav {
     max-height: calc(var(--guide-height) - 3rem);
   }
-  [data-workflow-window="expanded"] .personal-guide > nav {
+  [data-workflow-window="expanded"] .workflow-guide > nav {
     max-height: calc(100vh - 4rem);
   }
-  [data-workflow-window] .personal-guide article {
+  [data-workflow-window] .workflow-guide article {
     padding-inline: var(--guide-gutter);
     font-size: var(--guide-font);
     line-height: var(--guide-leading);
   }
-  [data-workflow-window] .personal-guide .guide-heading h4 {
+  [data-workflow-window] .workflow-guide .guide-heading h4 {
     font-size: max(1rem, 1.08em);
   }
 }
@@ -70,23 +71,23 @@
     --guide-small: .875rem;
     --guide-center: 1;
   }
-  [data-workflow-window] .personal-guide :is(.text-xs, .machine pre, .heading-link) {
+  [data-workflow-window] .workflow-guide :is(.text-xs, .machine pre, .heading-link) {
     font-size: var(--guide-small);
   }
-  [data-workflow-window] .personal-guide :is(.text-sm, [role="group"] button) {
+  [data-workflow-window] .workflow-guide :is(.text-sm, [role="group"] button) {
     font-size: calc(var(--guide-small) + .125rem);
   }
-  [data-workflow-window] .personal-guide article > section { padding-block: 2em; }
-  [data-workflow-window] .personal-guide article > section > h3 {
+  [data-workflow-window] .workflow-guide article > section { padding-block: 2em; }
+  [data-workflow-window] .workflow-guide article > section > h3 {
     font-size: var(--guide-font);
     line-height: 1.35;
   }
-  [data-workflow-window] .personal-guide h3 > span:first-child {
+  [data-workflow-window] .workflow-guide h3 > span:first-child {
     font-size: calc(var(--guide-small) - .0625rem);
   }
-  [data-workflow-window] .personal-guide h3 > span:last-child { font-size: 1.35em; }
-  [data-workflow-window] .personal-guide section:first-child h3 > span:last-child { font-size: 1.9em; }
-  [data-workflow-window] .personal-guide p { margin-bottom: 1em; text-wrap: pretty; }
+  [data-workflow-window] .workflow-guide h3 > span:last-child { font-size: 1.35em; }
+  [data-workflow-window] .workflow-guide section:first-child h3 > span:last-child { font-size: 1.9em; }
+  [data-workflow-window] .workflow-guide p { margin-bottom: 1em; text-wrap: pretty; }
   [data-workflow-window] .handoff .machine:not(:last-child)::after { top: 3em; }
 }
 
