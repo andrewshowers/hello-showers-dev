@@ -24,7 +24,10 @@ function Reference({ name, task, children }: { name: string; task: string; child
     return <div><GuideHeading anchor={anchor} label={name} />{children}</div>
   }
   return (
-    <details className="group border border-line bg-panel open:border-dim">
+    <details className="group scroll-mb-3 border border-line bg-panel open:border-dim"
+      onToggle={({ currentTarget }) => {
+        if (currentTarget.open) currentTarget.scrollIntoView({ block: 'nearest' })
+      }}>
       <summary data-anchor={anchor} className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 py-2 hover:bg-paper">
         <span aria-hidden="true" className="text-dim group-open:hidden">+</span>
         <span aria-hidden="true" className="hidden text-dim group-open:inline">−</span>

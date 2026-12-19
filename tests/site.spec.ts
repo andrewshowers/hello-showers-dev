@@ -194,7 +194,8 @@ test('the guide scales with the screen and previews each window mode independent
   await frame.getByRole('button', { name: /Maximize/ }).click()
   await expect(article).toHaveCSS('font-size', '21px')
   await expect.poll(centered).toBe(true)
-  await expect(controls.locator('output')).toContainText(/~7\d characters/)
+  // Font metrics vary by platform even at the same text width.
+  await expect(controls.locator('output')).toHaveText(/896px · ~(6[5-9]|7[0-5]) characters\/line/)
   await controls.getByLabel('Center').selectOption('Whole layout')
   await expect.poll(centered).toBe(false)
   await controls.getByLabel('Max text width').fill('720')
