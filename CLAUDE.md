@@ -17,8 +17,10 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
 
 ## Rules
 
-- **A push to `main` publishes the site.** Commit locally as you like; ask
-  Andrew before every push, saying what would go live.
+- **Work happens in the private workshop repo**
+  (`andrewshowers/hello-showers-dev-workshop`). Merging to its `main`
+  publishes: a workflow pushes `main` and tags to the public repo, which
+  deploys the site. Never push to or open PRs on the public repo.
 - Commits: real-name identity (global git config), `TZ=UTC` (`.envrc` and
   `.claude/settings.json` set it). No AI attribution lines.
 - Pre-commit hooks (gitleaks, a private denylist, image metadata stripping)
@@ -28,6 +30,35 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
   travel timing. Homelab details stay high level, as on the blog.
 - Secrets never go in the repo or the chat. The Supabase publishable key is
   public by design; the secret key is never used here.
+
+## Pull requests
+
+- Open a pull request for every change; Andrew reviews and merges (rebase
+  merge only). Never push to `main` and never merge: `main` is protected,
+  and a pre-push hook refuses it too.
+- Branch names: `issue-<n>-<slug>` for an issue, otherwise a short
+  descriptive name.
+- The description, in this order. Leave out a section with nothing in it;
+  don't write "N/A".
+  - First line: **TL;DR:** one or two sentences.
+  - **What changed**: short bullets.
+  - **Screenshots**, for anything visible. Put the PNGs alone on an orphan
+    branch, `pr-assets/<name>` (`<name>` is `issue-<n>` for an issue), push
+    it, and embed them with
+    `https://github.com/<owner>/<repo>/blob/pr-assets/<name>/<file>.png?raw=true`.
+    Keep that link form: a workflow deletes the branch when the PR closes.
+    Take them with `npx -y playwright@1.66.0 screenshot` against a local
+    server; don't add Playwright to the project.
+  - **How I tested it**: commands run and what they showed.
+  - **Decisions and open questions**: what was chosen without asking, and
+    what to look at closely.
+  - **Before merging**: only what Andrew must do by hand first.
+  - Last line `Closes #<n>` when the PR finishes an issue.
+- If stuck, push what there is and open a draft PR saying where it stopped.
+- Workshop specifics: merging deploys, so a change that needs a database
+  migration says so under **Before merging** (migrations go to the live
+  database first; see Milestones). Keep the content rule in PR text too:
+  everything merged becomes public.
 
 ## Milestones
 
