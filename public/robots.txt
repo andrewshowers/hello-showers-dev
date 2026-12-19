@@ -1,2 +1,3 @@
+# Tells search engines and other crawlers which pages they may visit. This one allows everything.
 User-agent: *
 Allow: /
