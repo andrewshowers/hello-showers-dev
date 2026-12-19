@@ -74,7 +74,7 @@ test('the intro stays put when effects are toggled', async ({ page }) => {
   await page.keyboard.press('Escape')
   expect(await heading.boundingBox()).toEqual(before)
   // The hidden hint and toggle can't be seen or reached with Tab.
-  await expect(page.getByText('Click a unit in the rack to open it.')).toBeHidden()
+  await expect(page.getByText('click a unit to open')).toBeHidden()
   await expect(guide).toBeHidden()
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('Tab')

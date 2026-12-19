@@ -111,6 +111,7 @@ test.describe('rack in the browser', () => {
     await expect(tip).toBeVisible()
     await about.click()
     await expect(page).toHaveURL('/about')
+    await expect(page.getByRole('dialog', { name: 'About' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL('/')
     await expect(tip).toHaveCount(0)
