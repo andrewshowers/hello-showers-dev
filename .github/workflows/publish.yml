@@ -29,6 +29,8 @@ jobs:
     if: github.repository == 'andrewshowers/hello-showers-dev-workshop'
     runs-on: ubuntu-24.04
     steps:
+      # fetch-depth 0 brings every branch and tag; nothing is fetched later,
+      # because persist-credentials is off.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -45,7 +47,6 @@ jobs:
           # GitHub's published host key (api.github.com/meta), not a scan.
           echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$RUNNER_TEMP/known_hosts"
           export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
-          git fetch --tags origin
           git push git@github.com:andrewshowers/hello-showers-dev.git \
             refs/remotes/origin/main:refs/heads/main 'refs/tags/*:refs/tags/*'
           rm -f "$key"
