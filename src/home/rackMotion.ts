@@ -4,6 +4,31 @@ const HOME = -0.3
 const quarter = Math.PI / 2
 const shortest = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
 
+const ease = (t: number) => t * t * (3 - 2 * t)
+
+// Each drawer starts and stops gently. If the visitor changes sections
+// mid-slide, begin the new movement from the current extension.
+export function drawerMotion(reduced: boolean) {
+  let extension = 0
+  let from = 0
+  let target = 0
+  let start = 0
+  let duration = 0
+  return (open: boolean, now: number) => {
+    const next = open ? 1 : 0
+    if (reduced) return next
+    if (next !== target) {
+      from = extension
+      target = next
+      start = now
+      duration = (open ? 560 : 420) * Math.sqrt(Math.abs(target - from))
+    }
+    if (now - start >= duration) extension = target
+    else extension = from + (target - from) * ease((now - start) / duration)
+    return extension
+  }
+}
+
 export function rackMotion(reduced: boolean, open: boolean) {
   let yaw = reduced || open ? HOME : -0.68
   let tween: { from: number, to: number, start: number, duration: number } | null = null
@@ -97,12 +122,16 @@ export function rackMotion(reduced: boolean, open: boolean) {
         entering = false
         home(now, 1050)
       }
-      if (active && (!returning || idleReturn)) home(now, 640)
+      if (active && (!returning || idleReturn)) {
+        // Allow more time for the long turn from the back via the index.
+        const distance = Math.abs(shortest(HOME - yaw))
+        home(now, 850 + 450 * distance / Math.PI)
+      }
       if (holding) return false
       if (!active && !reduced && !returning && now - lastInput >= 12000) home(now, 2400, true)
       if (tween) {
         const t = Math.max(0, Math.min(1, (now - tween.start) / tween.duration))
-        yaw = tween.from + (tween.to - tween.from) * t * t * (3 - 2 * t)
+        yaw = tween.from + (tween.to - tween.from) * ease(t)
         if (t === 1) tween = null
       } else if (Math.abs(speed) > 0.00003) {
         const friction = Math.exp(-dt / coastMs)

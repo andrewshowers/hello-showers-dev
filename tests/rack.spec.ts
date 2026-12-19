@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { rackMotion } from '../src/home/rackMotion.ts'
+import { drawerMotion, rackMotion } from '../src/home/rackMotion.ts'
 
 test('a flick coasts, a slow turn settles, and idle return takes the short route', () => {
   const motion = rackMotion(false, false)
@@ -30,8 +30,35 @@ test('a flick coasts, a slow turn settles, and idle return takes the short route
   motion.tick(16100, 16, false)
   expect(motion.yaw).toBeCloseTo(turn + home / 2)
   motion.tick(16200, 16, true)
-  motion.tick(16900, 16, true)
+  motion.tick(17100, 16, true)
   expect(motion.yaw).toBeCloseTo(turn + home)
+})
+
+test('section selection gives the rack longer to turn from the back', () => {
+  const motion = rackMotion(false, true)
+  const home = motion.yaw
+  motion.grab(0)
+  motion.drag(home + Math.PI, 100)
+  motion.release(200, true)
+  motion.tick(200, 16, true)
+  motion.tick(850, 16, true)
+  expect(Math.abs(motion.yaw - home)).toBeCloseTo(Math.PI / 2)
+  motion.tick(1500, 16, true)
+  expect(motion.yaw).toBeCloseTo(home)
+})
+
+test('drawers ease out, reverse in place and respect reduced motion', () => {
+  const slide = drawerMotion(false)
+  expect(slide(true, 0)).toBe(0)
+  expect(slide(true, 100)).toBeLessThan(0.1)
+  expect(slide(true, 280)).toBeCloseTo(0.5)
+  expect(slide(false, 280)).toBeCloseTo(0.5)
+  expect(slide(false, 700)).toBe(0)
+  expect(slide(true, 800)).toBe(0)
+  expect(slide(true, 1360)).toBe(1)
+  const instant = drawerMotion(true)
+  expect(instant(true, 0)).toBe(1)
+  expect(instant(false, 1)).toBe(0)
 })
 
 test('a fast flick travels farther without changing slow drags or a held release', () => {

@@ -25,7 +25,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import * as THREE from 'three'
 import { buildRack, DEPTH, WIDTH } from './rack3d'
-import { rackMotion } from './rackMotion'
+import { drawerMotion, rackMotion } from './rackMotion'
 import { rackInput } from './rackInput'
 import { densities, type RackOptions } from './rackOptions'
 import { sections } from './sections'
@@ -134,6 +134,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
     // Include extended drawers and patch leads in the ASCII pass.
     chassis.max.z += DEPTH * 0.5
     const motion = rackMotion(reducedMotion, !!activeRef.current)
+    const drawers = Array.from(units, ([id, group]) => ({ id, group, slide: drawerMotion(reducedMotion) }))
     rack.rotation.set(BASE_PITCH, motion.yaw, 0)
     scene.add(rack)
 
@@ -655,20 +656,17 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
         setAway(wasAway)
       }
 
-      // Slide along the rack's local rails. Ease from the current position
-      // so switching sections mid-slide never snaps a drawer back.
+      // A section can also open from the index while the back is showing.
+      // Wait until the front is visible before extending the selected drawer.
       let sliding = false
-      for (const [id, group] of units) {
-        // A section can also open from the index while the back is showing.
-        const target = id === active && Math.cos(motion.yaw) > 0.65 ? DEPTH * 0.46 : 0
-        const gap = target - group.position.z
-        if (!gap) continue
+      for (const { id, group, slide } of drawers) {
+        const open = id === active && Math.cos(motion.yaw) > 0.65
+        const extension = slide(open, now)
+        if (extension !== (open ? 1 : 0)) schedule()
+        const z = extension * DEPTH * 0.46
+        if (z === group.position.z) continue
+        group.position.z = z
         sliding = true
-        if (reducedMotion || Math.abs(gap) < 0.001) group.position.z = target
-        else {
-          group.position.z += gap * (1 - Math.exp(-dt / 115))
-          schedule()
-        }
       }
       if (sliding) {
         model.syncParts()
