@@ -1,0 +1,51 @@
+# Publishes main and the tags to the public repo, andrewshowers/hello-showers-dev.
+#
+# Day-to-day work (issues, agent pull requests, experiments) happens in the
+# private workshop repo, andrewshowers/hello-showers-dev-workshop. Only what
+# merges to main there is pushed here, so the public history is the finished
+# steps. Runs only in the workshop.
+#
+# Needs one secret in the workshop repo:
+#   PUBLISH_DEPLOY_KEY  the private half of a write deploy key on the public
+#                       repo. The public repo's ruleset lets deploy keys
+#                       push to main; nothing else bypasses it.
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    tags: ["*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'andrewshowers/hello-showers-dev-workshop'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Not forced: if the public main has moved on its own, this fails
+      # instead of overwriting it.
+      - name: Push main and the tags
+        env:
+          PUBLISH_DEPLOY_KEY: ${{ secrets.PUBLISH_DEPLOY_KEY }}
+        run: |
+          key="$RUNNER_TEMP/publish_key"
+          (umask 077; printf '%s\n' "$PUBLISH_DEPLOY_KEY" > "$key")
+          # GitHub's published host key (api.github.com/meta), not a scan.
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          git fetch --tags origin
+          git push git@github.com:andrewshowers/hello-showers-dev.git \
+            refs/remotes/origin/main:refs/heads/main 'refs/tags/*:refs/tags/*'
+          rm -f "$key"
