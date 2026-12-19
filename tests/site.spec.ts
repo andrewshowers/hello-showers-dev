@@ -82,11 +82,49 @@ test('the intro stays put when effects are toggled', async ({ page }) => {
   }
 })
 
+// Desktop fits the window: no vertical scrolling at common sizes (issue #19).
+const scrolls = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)
+
+for (const [width, height] of [[1280, 800], [1440, 900], [1920, 1080], [2560, 1440]]) {
+  test(`the home page fits a ${width}×${height} window with effects on and off`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    const effects = page.getByRole('button', { name: 'Effects' })
+    await expect(effects).toHaveAttribute('aria-pressed', 'true')
+    expect(await scrolls(page)).toBe(false)
+    await effects.click()
+    await expect(effects).toHaveAttribute('aria-pressed', 'false')
+    expect(await scrolls(page)).toBe(false)
+  })
+}
+
+test('a window too short to fit scrolls, and nothing is cut off', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 560 })
+  await page.goto('/')
+  expect(await scrolls(page)).toBe(true)
+  // The intro stays inside <main>: it pushes the page longer, not past the rack.
+  const intro = await page.locator('main > section').boundingBox()
+  const main = await page.locator('main').boundingBox()
+  expect(intro!.y + intro!.height).toBeLessThanOrEqual(main!.y + main!.height)
+  // The index and footer can be scrolled to.
+  const footer = page.getByRole('contentinfo')
+  await footer.scrollIntoViewIfNeeded()
+  await expect(footer).toBeInViewport()
+  await expect(page.getByRole('region', { name: 'Index' }).getByRole('link', { name: /Guestbook/ })).toBeInViewport()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
   test('the intro stays put when Esc is pressed', async ({ page }) => {
     await introStaysPut(page)
+  })
+
+  test('the page still scrolls', async ({ page }) => {
+    await page.goto('/')
+    expect(await scrolls(page)).toBe(true)
   })
 
   test('the index and post work without downloading the rack', async ({ page }) => {
