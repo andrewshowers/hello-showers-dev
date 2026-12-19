@@ -50,8 +50,44 @@ test('keyboard navigation works with reduced motion and effects off', async ({ p
   await checkAccessibility(page)
 })
 
+// Effects on and off: the intro must stay where it is (issue #16).
+async function introStaysPut(page: Page) {
+  await page.goto('/')
+  const heading = page.getByRole('heading', { level: 1 })
+  const before = await heading.boundingBox()
+  expect(before).not.toBeNull()
+  await page.keyboard.press('Escape')
+  expect(await heading.boundingBox()).toEqual(before)
+  await page.keyboard.press('Escape')
+  expect(await heading.boundingBox()).toEqual(before)
+}
+
+test('the intro stays put when effects are toggled', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await introStaysPut(page)
+  // Open the guide, then turn effects off: it closes and the intro still
+  // doesn't move.
+  const heading = page.getByRole('heading', { level: 1 })
+  const before = await heading.boundingBox()
+  const guide = page.getByRole('button', { name: /How the rack works/ })
+  await guide.click()
+  await page.keyboard.press('Escape')
+  expect(await heading.boundingBox()).toEqual(before)
+  // The hidden hint and toggle can't be seen or reached with Tab.
+  await expect(page.getByText('Click a unit in the rack to open it.')).toBeHidden()
+  await expect(guide).toBeHidden()
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[inert]'))).toBe(false)
+  }
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test('the intro stays put when Esc is pressed', async ({ page }) => {
+    await introStaysPut(page)
+  })
 
   test('the index and post work without downloading the rack', async ({ page }) => {
     const rack: string[] = []
