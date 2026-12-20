@@ -544,7 +544,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       wake: () => wake.current(),
       hover: hoverUnit,
       pick(x, y) {
-        if (preview || Math.cos(rack.rotation.y) < 0.42) return null
+        if (Math.cos(rack.rotation.y) < 0.42) return null
         // The offscreen image is rounded up to whole character cells.
         pickPoint.set(
           (x + 1) * renderer.domElement.width / fullW - 1,
@@ -555,7 +555,6 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
         return hit?.face?.normal.z === 1 ? hit.object.userData.section : null
       },
       select(id) {
-        if (preview) return
         if (id) {
           setShowTip(false)
           openSection(id)
@@ -906,7 +905,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
           <button onClick={() => rotate.current(-1)} className="size-11 text-base hover:text-ink" aria-label="Rotate left">←</button>
           {showTip && <div className="py-1.5">
             <p className="text-ink">{preview ? 'swipe' : 'drag'} to rotate</p>
-            {!preview && <p>click a unit to open</p>}
+            <p>{preview ? 'tap' : 'click'} a unit to open</p>
           </div>}
           {away && <button onClick={() => rotate.current(0)} className="h-11 w-36 hover:text-ink">[reset view]</button>}
           <button onClick={() => rotate.current(1)} className="size-11 text-base hover:text-ink" aria-label="Rotate right">→</button>

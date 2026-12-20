@@ -27,7 +27,7 @@ export function RackGuide({ stage, select, preview, options, change }: GuideProp
   const mobile = preview !== undefined
   const open = stage !== null
   useEffect(() => {
-    if (open && mobile) guide.current?.scrollIntoView({ block: 'nearest' })
+    if (open && mobile) guide.current?.scrollIntoView({ block: 'start' })
   }, [open, mobile])
 
   return (
@@ -36,9 +36,10 @@ export function RackGuide({ stage, select, preview, options, change }: GuideProp
         aria-expanded={open}
         aria-controls="rack-guide"
         className="hover:underline phone:min-h-11"
-        onClick={() => select(open ? null : 0)}
+        onClick={() => select(open ? null : mobile ? 2 : 0)}
       >
         [{open ? '−' : '+'}] How the rack works
+        {mobile && !open && <span className="text-dim"> · View ASCII rack</span>}
       </button>
       <div id="rack-guide" className={open ? undefined : 'invisible phone:hidden'}>
         {open && preview}

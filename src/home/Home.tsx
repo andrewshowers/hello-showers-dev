@@ -211,8 +211,8 @@ export function Home() {
             </button>
           </header>
 
-          {/* Intro on the left, rack on the right. Phones: intro only (the
-              rack is in the guide under the index, loaded only on request).
+          {/* Intro on the left, rack on the right. Phones load the rack
+              inside the guide on request.
               flex-1: take the height the header, index and footer leave.
               The row is at least 22rem (and never shorter than the intro), so
               a very short window scrolls instead of squashing the rack or
@@ -232,17 +232,21 @@ export function Home() {
               ))}
               {/* Reserve the guide's space with effects off so the intro
                   stays centred. Keep the hidden controls out of Tab order. */}
-              {!isPhone && (
-                <div className={effects ? undefined : 'invisible'} inert={!effects}>
-                  <RackGuide options={options} change={setOptions} stage={guideStage} select={setStage} />
-                </div>
-              )}
+              <div className={isPhone || effects ? undefined : 'invisible'} inert={!isPhone && !effects}>
+                <RackGuide
+                  options={options}
+                  change={setOptions}
+                  stage={guideStage}
+                  select={setStage}
+                  preview={isPhone ? scene : undefined}
+                />
+              </div>
             </section>
 
             {effects && !isPhone && scene}
           </main>
 
-          {/* The plain index: always here, the only navigation on phones. */}
+          {/* Keep the index available even when the rack cannot load. */}
           <section className="p-6 short:py-4" aria-labelledby="index-title">
             <h2 id="index-title" className="mb-3 short:mb-2 text-[11px] tracking-[0.12em] text-dim uppercase">
               Index
@@ -274,7 +278,6 @@ export function Home() {
                 </li>
               ))}
             </ol>
-            {isPhone && <RackGuide options={options} change={setOptions} stage={guideStage} select={setStage} preview={scene} />}
           </section>
 
           <footer className="px-6 pt-4 pb-8 short:pt-2 short:pb-4 text-xs text-dim">

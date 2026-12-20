@@ -151,6 +151,16 @@ test.describe('rack in the browser', () => {
   test.describe('phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
+    test('the guide opens in ASCII and a tap opens a unit', async ({ page }) => {
+      await page.getByText('How the rack works').tap()
+      await expect(page.getByRole('button', { name: 'ASCII', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      const canvas = page.locator('[data-ready] canvas')
+      await expect(canvas).toBeVisible()
+      const { width, height } = (await canvas.boundingBox())!
+      await canvas.tap({ position: { x: width / 2, y: height * 0.41 } })
+      await expect(page.getByRole('dialog', { name: 'Projects' })).toBeVisible()
+    })
+
     test('swiping the phone preview turns the rack without opening a section', async ({ page }) => {
       await page.getByText('How the rack works').click()
       const canvas = page.locator('[data-ready] canvas')
