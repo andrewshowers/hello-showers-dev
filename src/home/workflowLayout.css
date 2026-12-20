@@ -1,7 +1,7 @@
 /* Desktop sizes for the AI guide's window, normal and maximized. The reader
    view and phones have their own layouts. Widths include the sidebar and
    gutters. */
-@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem)) {
+@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem) or (any-pointer: fine)) {
   [data-workflow-window] {
     --guide-width: 62rem;
     --guide-height: 88vh;

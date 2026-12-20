@@ -9,11 +9,11 @@
 
 /* Keep phones in the same layout when turned sideways. Match PHONE in hooks.ts
    and the desktop rules in workflowLayout.css and agentWorkflow.css. */
-@custom-variant phone (@media (width < 48rem) or ((width < 64rem) and (height < 32rem)));
-@custom-variant desktop (@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem)));
+@custom-variant phone (@media (width < 48rem) or ((width < 64rem) and (height < 32rem) and (not (any-pointer: fine))));
+@custom-variant desktop (@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem) or (any-pointer: fine)));
 
 /* Tighten spacing on shorter desktops to leave the rack more room. */
-@custom-variant short (@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem)) and (height < 56rem));
+@custom-variant short (@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem) or (any-pointer: fine)) and (height < 56rem));
 
 /* "mouse:text-sm" applies text-sm only for a wide window driven by a mouse or
    trackpad. Touch screens (phones, held sideways too, and iPads) don't match,
@@ -97,7 +97,7 @@
 }
 
 @layer components {
-  @media (width < 48rem) or ((width < 64rem) and (height < 32rem)) {
+  @media (width < 48rem) or ((width < 64rem) and (height < 32rem) and (not (any-pointer: fine))) {
     .rack-index {
       container-type: inline-size;
       --depth: clamp(20px, 7vw, 32px);
@@ -279,7 +279,7 @@
 }
 
 /* A single power-up sweep, independent of the rack's pointer animation. */
-@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem)) and (prefers-reduced-motion: no-preference) {
+@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem) or (any-pointer: fine)) and (prefers-reduced-motion: no-preference) {
   [data-ready] > canvas {
     animation: rack-start 520ms ease-out;
   }
@@ -313,13 +313,13 @@
     color: var(--color-paper);
     background: var(--color-ink);
   }
-  @media (width < 48rem) or ((width < 64rem) and (height < 32rem)) {
+  @media (width < 48rem) or ((width < 64rem) and (height < 32rem) and (not (any-pointer: fine))) {
     .rack-controls :is(button, label, summary) { min-height: 44px; }
   }
 }
 
 /* Sideways phones have room for the intro and index next to each other. */
-@media (40rem <= width < 64rem) and (height < 32rem) {
+@media (40rem <= width < 64rem) and (height < 32rem) and (not (any-pointer: fine)) {
   .home-layout {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

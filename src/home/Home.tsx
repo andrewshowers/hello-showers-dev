@@ -59,6 +59,7 @@ export function Home() {
   const navigate = useNavigate()
   const reducedMotion = usePrefersReducedMotion()
   const isPhone = useMediaQuery(PHONE)
+  const finePointer = useMediaQuery('(any-pointer: fine)')
   const [effects, setEffects] = useState(loadEffects)
   // The rack's look, changed from the guide's "Experiment" panel.
   const [options, setOptions] = useState(defaultRack)
@@ -101,7 +102,7 @@ export function Home() {
         if (help) setHelp(null)
         else if (itemId) navigate(sectionPath)
         else if (sectionId) navigate('/')
-        else if (!isPhone) toggleEffects()
+        else if (finePointer) toggleEffects()
         return
       }
       // Typing in a form (like the guestbook) isn't a shortcut.
@@ -134,7 +135,7 @@ export function Home() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sectionId, itemId, sectionPath, navigate, help, isPhone, shortcuts])
+  }, [sectionId, itemId, sectionPath, navigate, help, finePointer, shortcuts])
 
   // On phones a window fills the screen: stop the page behind it scrolling.
   useEffect(() => {
@@ -190,21 +191,21 @@ export function Home() {
             keep their natural height and <main> takes what's left, so the
             page fits the window without scrolling. Phones scroll as usual. */}
         <div inert={!!help || (isPhone && !!active)} className="home-layout desktop:flex desktop:min-h-dvh desktop:flex-col">
-          <header className="flex items-baseline gap-8 phone:justify-between phone:gap-2 phone:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
+          <header className="flex items-baseline gap-8 phone:flex-wrap phone:justify-between phone:gap-2 phone:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
             {/* Capitals come from CSS ("uppercase"), not the text itself: some
                 screen readers spell out words typed in capitals, letter by letter. */}
             <Link to="/" className="uppercase no-underline">
               {site.name}
             </Link>
             <span className="text-dim uppercase">Software engineer</span>
-            <button className="ml-auto text-dim hover:text-ink phone:hidden" onClick={() => setHelp('keys')} aria-label="Keyboard shortcuts">[?]</button>
+            <button className="ml-auto text-dim hover:text-ink hidden [@media(any-pointer:fine)]:block" onClick={() => setHelp('keys')} aria-label="Keyboard shortcuts">[?]</button>
             {/* A toggle: aria-pressed tells screen readers whether it's on. */}
             <button
               type="button"
               onClick={toggleEffects}
               aria-pressed={effects}
               aria-keyshortcuts="Escape"
-              className="text-dim uppercase hover:text-ink phone:hidden"
+              className="text-dim uppercase hover:text-ink hidden [@media(any-pointer:fine)]:block"
             >
               <span aria-hidden="true">[Esc] </span>Effects{' '}
               <span aria-hidden="true">{effects ? 'on' : 'off'}</span>

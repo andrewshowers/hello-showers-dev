@@ -16,7 +16,7 @@ export function useMediaQuery(query: string) {
 }
 
 // Match the phone variant in index.css, including short landscape screens.
-export const PHONE = '(width < 48rem) or ((width < 64rem) and (height < 32rem))'
+export const PHONE = '(width < 48rem) or ((width < 64rem) and (height < 32rem) and (not (any-pointer: fine)))'
 
 // true when the reader asked their system for less motion.
 export const usePrefersReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)')

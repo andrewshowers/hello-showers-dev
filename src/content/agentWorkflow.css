@@ -2,7 +2,7 @@
    Applying the offset to the picker itself can scroll it to another chapter. */
 .window-content:has(.workflow-guide) { scroll-padding-top: 0; }
 .workflow-guide article :is([data-anchor], a, button, summary) { scroll-margin-top: 4rem; }
-@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem)) {
+@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem) or (any-pointer: fine)) {
   .workflow-guide article :is([data-anchor], a, button, summary) { scroll-margin-top: 2rem; }
 }
 .workflow-guide h4 {
