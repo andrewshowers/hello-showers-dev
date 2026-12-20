@@ -110,12 +110,27 @@
       inset: 0 var(--label-width) 0 0;
     }
     .live-rack:not(:has([data-ready])) { visibility: hidden; }
-    /* The dashed lines only line up with the static panels. */
+    /* Share extra space between the intro and index on taller phones. */
+    .home-index {
+      flex: 0.6 0 auto;
+      display: grid;
+      align-items: center;
+    }
+    .home-layout:not(:has([data-ready])) .phone-guide:has(#rack-guide) {
+      visibility: hidden;
+    }
+    .phone-guide #rack-guide {
+      max-height: max(10rem, 100svh - 25rem);
+      overscroll-behavior: contain;
+    }
+    /* Keep every link in place as the canvas covers the CSS panels.
+       Leave space below the last unit for the rotation controls. */
     .index-layout:has([data-ready]) .mobile-unit,
     .index-layout:has([data-ready]) .unit-title::before { visibility: hidden; }
     .rack-index {
       --depth: clamp(20px, 7vw, 32px);
-      padding-top: calc(var(--depth) * 0.58 + 1.5rem);
+      min-height: 21.25rem;
+      padding-top: 1.75rem;
     }
     .mobile-unit {
       position: relative;
@@ -168,10 +183,10 @@
       align-items: center;
       justify-content: space-between;
       white-space: pre;
-      font-size: min(7cqw, 15px);
+      font-size: min(7cqw, 13px);
       line-height: 1;
       padding: 0 0.7em;
-      height: max(50px, 4em);
+      height: 38px;
       position: relative;
       background: linear-gradient(#1c1c1b, var(--color-panel));
       border: 1px solid #51514e;
@@ -189,7 +204,7 @@
     }
     .faceplate::before { left: -6px; }
     .faceplate::after { right: -6px; }
-    .faceplate[data-kind=server] { height: max(64px, 5em); }
+    .faceplate[data-kind=server] { height: 50px; }
     .drive-bay {
       border: 1px solid var(--color-dim);
       background: var(--color-paper);
@@ -335,12 +350,15 @@
   .home-layout {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr auto auto;
   }
-  .home-layout > :is(header, footer) { grid-column: 1 / -1; }
-  .home-layout > main {
-    border-right: 1px solid var(--color-line);
-    border-bottom: 0;
+  .home-layout > header { grid-column: 1 / -1; padding-block: 0.5rem; }
+  .home-layout > main { border-bottom: 0; }
+  .home-index {
+    grid-column: 2;
+    grid-row: 2 / 5;
+    border-left: 1px solid var(--color-line);
   }
   .home-layout .rack-index { --depth: clamp(20px, 3.5vw, 32px); }
-  .home-layout > footer { border-top: 1px solid var(--color-line); }
+  .phone-guide #rack-guide { max-height: max(10rem, 100svh - 18rem); }
 }

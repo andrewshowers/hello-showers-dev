@@ -102,6 +102,7 @@ export function Home() {
         if (help) setHelp(null)
         else if (itemId) navigate(sectionPath)
         else if (sectionId) navigate('/')
+        else if (isPhone && guideStage !== null) setStage(null)
         else if (finePointer) toggleEffects()
         return
       }
@@ -135,7 +136,7 @@ export function Home() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sectionId, itemId, sectionPath, navigate, help, finePointer, shortcuts])
+  }, [sectionId, itemId, sectionPath, navigate, help, finePointer, isPhone, guideStage, shortcuts])
 
   // On phones a window fills the screen: stop the page behind it scrolling.
   useEffect(() => {
@@ -164,7 +165,7 @@ export function Home() {
       stage={guideStage} select={setStage} />
   )
   const showRack = (
-    <button className="min-h-11 text-xs underline phone:mt-4 phone:border-t phone:border-line phone:pt-2" onClick={() => setRequested(true)}>
+    <button className="min-h-11 text-xs underline phone:border-t phone:border-line" onClick={() => setRequested(true)}>
       Show the live rack
     </button>
   )
@@ -194,7 +195,7 @@ export function Home() {
     <MotionConfig reducedMotion="user">
       <div
         data-effects={effects ? 'on' : 'off'}
-        className="min-h-screen bg-paper font-mono text-sm/[1.55] text-ink"
+        className="min-h-svh bg-paper font-mono text-sm/[1.55] text-ink"
         // Clicking empty space (not a link, button or window) closes the top
         // window, like clicking outside a dialog.
         onClick={(event) => {
@@ -211,8 +212,8 @@ export function Home() {
             On desktop the page is a column at least as tall as
             the window (dvh: the visible height). The header, index and footer
             keep their natural height and <main> takes what's left, so the
-            page fits the window without scrolling. Phones scroll as usual. */}
-        <div inert={!!help || (isPhone && !!active)} className="home-layout desktop:flex desktop:min-h-dvh desktop:flex-col">
+            page fits the window. Phones use the small viewport height. */}
+        <div inert={!!help || (isPhone && !!active)} className="home-layout flex min-h-svh flex-col desktop:min-h-dvh">
           <header className="flex items-baseline gap-8 phone:flex-wrap phone:justify-between phone:gap-2 phone:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
             {/* Capitals come from CSS ("uppercase"), not the text itself: some
                 screen readers spell out words typed in capitals, letter by letter. */}
@@ -239,15 +240,15 @@ export function Home() {
               The row is at least 22rem (and never shorter than the intro), so
               a very short window scrolls instead of squashing the rack or
               cutting off the text. */}
-          <main className="grid flex-1 grid-cols-[minmax(18rem,2fr)_3fr] grid-rows-[minmax(22rem,1fr)] border-b border-line p-0 phone:block">
-            <section className="max-w-[34rem] self-center px-6 py-8 short:py-4 phone:pb-4">
-              <p className="text-xs text-dim">
+          <main className="grid flex-1 grid-cols-[minmax(18rem,2fr)_3fr] grid-rows-[minmax(22rem,1fr)] border-b border-line p-0 phone:flex phone:items-center">
+            <section className="max-w-[34rem] self-center px-6 py-8 short:py-4 phone:py-3">
+              <p className="text-xs text-dim phone:hidden">
                 <span aria-hidden="true">// </span>hello.showers.dev
               </p>
-              <h1 className="mt-2 mb-4 text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.15] font-medium tracking-[-0.02em]">
+              <h1 className="mt-2 mb-4 phone:mt-0 phone:mb-2 text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.15] font-medium tracking-[-0.02em]">
                 {site.headline}
               </h1>
-              {site.intro.map((paragraph) => (
+              {isPhone ? <p>{site.mobileIntro}</p> : site.intro.map((paragraph) => (
                 <p key={paragraph} className="mb-3">
                   {paragraph}
                 </p>
@@ -265,8 +266,8 @@ export function Home() {
           </main>
 
           {/* Keep the index available even when the rack cannot load. */}
-          <section className="p-6 short:py-4" aria-labelledby="index-title">
-            <h2 id="index-title" className="mb-3 short:mb-2 text-[11px] tracking-[0.12em] text-dim uppercase">
+          <section className="home-index p-6 short:py-4 phone:py-0" aria-labelledby="index-title">
+            <h2 id="index-title" className="phone:sr-only mb-3 short:mb-2 text-[11px] tracking-[0.12em] text-dim uppercase">
               Index
             </h2>
             <div className="index-layout">
@@ -301,10 +302,12 @@ export function Home() {
                 <div className="live-rack">{scene}</div>
               )}
             </div>
-            {isPhone && effects && (manual ? showRack : guide)}
           </section>
+          {isPhone && effects && (
+            <div className="phone-guide px-6">{manual ? showRack : guide}</div>
+          )}
 
-          <footer className="px-6 pt-4 pb-8 short:pt-2 short:pb-4 text-xs text-dim">
+          <footer className="px-6 pt-4 pb-8 phone:py-3 phone:border-t phone:border-line short:pt-2 short:pb-4 text-xs text-dim">
             <a href={site.links.blog}>blog</a> / <a href={site.links.github}>github</a> /{' '}
             <a href={site.links.source}>source</a>
           </footer>

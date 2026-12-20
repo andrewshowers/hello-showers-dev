@@ -523,7 +523,21 @@ test.describe('phone', () => {
     await introStaysPut(page)
   })
 
-  test('the page still scrolls', async ({ page }) => {
+  test('the closed index fits common phone screens', async ({ page }) => {
+    await page.goto('/')
+    await page.evaluate(() => document.fonts.ready)
+    for (const [width, height] of [[320, 640], [375, 667], [390, 844], [844, 390]]) {
+      await page.setViewportSize({ width, height })
+      expect(await scrolls(page), width + '×' + height).toBe(false)
+      const links = page.locator('.rack-index a')
+      await expect(links).toHaveCount(5)
+      for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('footer')).toBeInViewport({ ratio: 1 })
+    }
+  })
+
+  test('short screens can still scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 420 })
     await page.goto('/')
     expect(await scrolls(page)).toBe(true)
   })

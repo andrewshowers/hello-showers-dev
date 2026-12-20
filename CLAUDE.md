@@ -202,4 +202,7 @@ JetBrains Mono. Respect reduced motion, keep it keyboard accessible, and
 keep the plain index working with effects off and on phones. Phones load
 three.js near the index unless Save-Data is on. The CSS rack stays in place
 until the first frame and "How the rack works" controls that same rack.
+The closed phone index fits common screens, with the longer intro in About.
+Keep scrolling available for short screens and enlarged text. The expanded
+guide scrolls its controls separately to keep the rack visible.
 Rack settings live in `rackOptions.ts` so the index doesn't import three.js.

@@ -160,11 +160,20 @@ test.describe('rack in the browser', () => {
       await page.getByText('Experiment', { exact: true }).tap()
       await expect(page.getByRole('button', { name: 'ASCII', exact: true })).toHaveAttribute('aria-pressed', 'true')
       await expect(page.locator('canvas')).toHaveCount(1)
+      await page.getByRole('button', { name: 'Original look' }).tap()
+      await expect(canvas).toBeInViewport({ ratio: 1 })
       expect(await original!.evaluate(node => node.isConnected)).toBe(true)
     })
 
     test('scrolling near the index loads the rack without moving the links', async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 160 })
+      // Simulate a longer introduction to put the index beyond the preload margin.
+      await page.route('/', async route => {
+        const response = await route.fetch()
+        const body = (await response.text()).replace('</head>', '<style>main { min-height: 500px }</style></head>')
+        await route.fulfill({ response, body })
+      })
+      await page.waitForLoadState('networkidle')
       const requests: string[] = []
       page.on('request', request => {
         if (request.url().includes('RackScene')) requests.push(request.url())
@@ -174,12 +183,13 @@ test.describe('rack in the browser', () => {
       await expect(panel).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
       const index = page.locator('.rack-index')
-      const before = await index.boundingBox()
+      const positions = () => index.locator('a').evaluateAll(links => links.map(link => link.getBoundingClientRect().top + scrollY))
+      const before = await positions()
       expect(requests).toEqual([])
       await index.scrollIntoViewIfNeeded()
       await expect(page.locator('[data-ready] canvas')).toBeVisible()
       await expect(panel).toBeHidden()
-      expect((await index.boundingBox())!.height).toEqual(before!.height)
+      expect(await positions()).toEqual(before)
       expect(requests.length).toBeGreaterThan(0)
     })
 
@@ -195,6 +205,7 @@ test.describe('rack in the browser', () => {
       const failed = page.waitForEvent('console', msg => msg.text().includes('The rack could not be drawn'))
       await page.reload()
       await failed
+      await expect(page.getByText('How the rack works')).toBeHidden()
       await expect(page.locator('.mobile-unit').first()).toBeVisible()
     })
 
@@ -203,6 +214,7 @@ test.describe('rack in the browser', () => {
       const failed = page.waitForEvent('console', msg => msg.text().includes('The rack could not be drawn'))
       await page.reload()
       await failed
+      await expect(page.getByText('How the rack works')).toBeHidden()
       await expect(page.locator('.mobile-unit').first()).toBeVisible()
       await page.getByRole('link', { name: /Projects/ }).tap()
       await expect(page.getByRole('dialog', { name: 'Projects' })).toBeVisible()
@@ -218,6 +230,7 @@ test.describe('rack in the browser', () => {
 
     for (const vertical of [false, true]) {
       test(vertical ? 'scroll vertically over the rack' : 'swipe to rotate without navigating', async ({ page }) => {
+        if (vertical) await page.setViewportSize({ width: 390, height: 440 })
         const canvas = page.locator('[data-ready] canvas')
         await expect(canvas).toBeVisible()
         await expect(page.getByText('swipe to rotate')).toBeVisible()

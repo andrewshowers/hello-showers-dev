@@ -900,12 +900,13 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
         <div
           role="group"
           aria-label="Rotate rack"
-          className={`relative flex items-center justify-center gap-1 border motion-safe:transition-colors ${showTip ? 'rack-tip border-line bg-panel' : 'border-transparent'}`}
+          className={`relative flex items-center justify-center gap-1 phone:gap-0 border motion-safe:transition-colors ${showTip ? 'rack-tip border-line bg-panel' : 'border-transparent'}`}
         >
           <button onClick={() => rotate.current(-1)} className="size-11 shrink-0 text-base hover:text-ink" aria-label="Rotate left">←</button>
-          {showTip && <div className="py-1.5">
-            <p className="text-ink">{mobile ? 'swipe' : 'drag'} to rotate</p>
-            <p>{mobile ? 'tap' : 'click'} a unit to open</p>
+          {showTip && mobile && <p className="text-ink">swipe to rotate<br />tap to open</p>}
+          {showTip && !mobile && <div className="py-1.5">
+            <p className="text-ink">drag to rotate</p>
+            <p>click a unit to open</p>
           </div>}
           {away && <button onClick={() => rotate.current(0)} className="h-11 w-36 phone:w-auto hover:text-ink">[reset view]</button>}
           <button onClick={() => rotate.current(1)} className="size-11 shrink-0 text-base hover:text-ink" aria-label="Rotate right">→</button>

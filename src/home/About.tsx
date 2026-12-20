@@ -6,6 +6,7 @@ import { values } from '../content/values'
 export function About() {
   return (
     <>
+      {site.intro.map(paragraph => <p key={paragraph} className="desktop:hidden">{paragraph}</p>)}
       <h3>What I care about</h3>
       <ol className="border-t border-line">
         {values.map((value, i) => (

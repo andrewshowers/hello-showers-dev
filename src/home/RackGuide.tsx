@@ -22,13 +22,14 @@ type GuideProps = {
 
 export function RackGuide({ stage, select, mobile, options, change }: GuideProps) {
   const guide = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const open = stage !== null
   useEffect(() => {
     if (open && mobile) guide.current?.scrollIntoView({ block: 'nearest' })
   }, [open, mobile])
 
   return (
-    <div ref={guide} className="mt-4 text-xs phone:border-t phone:border-line phone:pt-2">
+    <div ref={guide} className="mt-4 text-xs phone:border-t phone:border-line phone:mt-0">
       <button
         aria-expanded={open}
         aria-controls="rack-guide"
@@ -37,7 +38,7 @@ export function RackGuide({ stage, select, mobile, options, change }: GuideProps
       >
         [{open ? '−' : '+'}] How the rack works
       </button>
-      <div id="rack-guide" className={open ? undefined : 'invisible phone:hidden'}>
+      <div ref={panel} id="rack-guide" className={open ? 'phone:relative phone:overflow-y-auto' : 'invisible phone:hidden'}>
         <div className="my-3 flex flex-wrap gap-1" role="group" aria-label="Rendering stage">
           {stages.map(([name], i) => (
             <button
@@ -57,7 +58,11 @@ export function RackGuide({ stage, select, mobile, options, change }: GuideProps
           <details className="rack-controls" onToggle={(event) => {
             if (!event.currentTarget.open) return
             select(2)
-            if (mobile) event.currentTarget.scrollIntoView({ block: 'nearest' })
+            if (mobile && panel.current) {
+              // Scroll the controls inside the panel without pushing the rack offscreen.
+              panel.current.scrollTop = event.currentTarget.offsetTop
+              guide.current?.scrollIntoView({ block: 'nearest' })
+            }
           }}>
             <summary className="cursor-pointer py-2 hover:underline">Experiment</summary>
             <div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="Character density">
