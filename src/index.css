@@ -7,11 +7,13 @@
 /* Tailwind: its reset ("preflight"), theme and utility classes. */
 @import 'tailwindcss';
 
-/* A custom variant: "short:py-4" applies py-4 only on a desktop-width window
-   that isn't very tall (a laptop, say). The home page fits the window on
-   desktop, so on short screens it tightens its spacing to leave the rack more
-   room. Phones scroll anyway, so they're left out (width >= 48rem is "md"). */
-@custom-variant short (@media (width >= 48rem) and (height < 56rem));
+/* Keep phones in the same layout when turned sideways. Match PHONE in hooks.ts
+   and the desktop rules in workflowLayout.css and agentWorkflow.css. */
+@custom-variant phone (@media (width < 48rem) or ((width < 64rem) and (height < 32rem)));
+@custom-variant desktop (@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem)));
+
+/* Tighten spacing on shorter desktops to leave the rack more room. */
+@custom-variant short (@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem)) and (height < 56rem));
 
 /* "mouse:text-sm" applies text-sm only for a wide window driven by a mouse or
    trackpad. Touch screens (phones, held sideways too, and iPads) don't match,
@@ -95,7 +97,7 @@
 }
 
 @layer components {
-  @media (width < 48rem) {
+  @media (width < 48rem) or ((width < 64rem) and (height < 32rem)) {
     .rack-index {
       --depth: clamp(20px, 7vw, 32px);
       max-width: 30rem;
@@ -276,7 +278,7 @@
 }
 
 /* A single power-up sweep, independent of the rack's pointer animation. */
-@media (width >= 48rem) and (prefers-reduced-motion: no-preference) {
+@media (width >= 48rem) and ((width >= 64rem) or (height >= 32rem)) and (prefers-reduced-motion: no-preference) {
   [data-ready] > canvas {
     animation: rack-start 520ms ease-out;
   }
@@ -310,7 +312,21 @@
     color: var(--color-paper);
     background: var(--color-ink);
   }
-  @media (width < 48rem) {
+  @media (width < 48rem) or ((width < 64rem) and (height < 32rem)) {
     .rack-controls :is(button, label, summary) { min-height: 44px; }
   }
+}
+
+/* Sideways phones have room for the intro and index next to each other. */
+@media (40rem <= width < 64rem) and (height < 32rem) {
+  .home-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-layout > :is(header, footer) { grid-column: 1 / -1; }
+  .home-layout > main {
+    border-right: 1px solid var(--color-line);
+    border-bottom: 0;
+  }
+  .home-layout > footer { border-top: 1px solid var(--color-line); }
 }

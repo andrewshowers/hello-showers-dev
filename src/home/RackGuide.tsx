@@ -31,16 +31,16 @@ export function RackGuide({ stage, select, preview, options, change }: GuideProp
   }, [open, mobile])
 
   return (
-    <div ref={guide} className="mt-4 text-xs max-md:border-t max-md:border-line max-md:pt-2">
+    <div ref={guide} className="mt-4 text-xs phone:border-t phone:border-line phone:pt-2">
       <button
         aria-expanded={open}
         aria-controls="rack-guide"
-        className="hover:underline max-md:min-h-11"
+        className="hover:underline phone:min-h-11"
         onClick={() => select(open ? null : 0)}
       >
         [{open ? '−' : '+'}] How the rack works
       </button>
-      <div id="rack-guide" className={open ? undefined : 'invisible max-md:hidden'}>
+      <div id="rack-guide" className={open ? undefined : 'invisible phone:hidden'}>
         {open && preview}
         <div className="my-3 flex flex-wrap gap-1" role="group" aria-label="Rendering stage">
           {stages.map(([name], i) => (
@@ -48,7 +48,7 @@ export function RackGuide({ stage, select, preview, options, change }: GuideProp
               key={name}
               aria-pressed={stage === i}
               onClick={() => select(i)}
-              className="border border-line px-2 py-1 max-md:min-h-11 max-md:grow hover:border-ink aria-pressed:bg-ink aria-pressed:text-paper"
+              className="border border-line px-2 py-1 phone:min-h-11 phone:grow hover:border-ink aria-pressed:bg-ink aria-pressed:text-paper"
             >
               {name}
             </button>

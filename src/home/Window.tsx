@@ -40,7 +40,7 @@ type Props = {
 // Where each kind of window opens. min() keeps a detail window on screen
 // when the browser is narrow.
 const placement = {
-  article: 'md:max-h-none!',
+  article: 'desktop:max-h-none!',
   help: 'top-[18vh] left-[max(1rem,calc(50vw-15rem))] w-[min(30rem,calc(100vw-2rem))]',
   main: 'top-[12vh] left-[clamp(1rem,22vw,30rem)] w-[min(36rem,calc(100vw-2rem))]',
   projects: 'top-[12vh] left-[max(1rem,calc(50vw-33.5rem))] w-[min(36rem,calc(100vw-2rem))]',
@@ -169,7 +169,7 @@ export function Window({
       tabIndex={-1}
       style={{ x: maximized ? 0 : x, y: maximized ? 0 : y, zIndex: layer, transformOrigin: isPhone ? 'center' : `100% ${50 + origin * 22}%` }}
       onDragEnd={() => positions.set(positionKey, { x: x.get(), y: y.get() })}
-      className={`fixed flex max-h-[76vh] flex-col border ${inactive ? 'border-line' : 'border-ink'} bg-panel shadow-[8px_8px_0_rgb(0_0_0/0.6)] outline-none max-md:inset-0 max-md:max-h-none max-md:w-auto max-md:shadow-none ${layout}`}
+      className={`fixed flex max-h-[76vh] flex-col border ${inactive ? 'border-line' : 'border-ink'} bg-panel shadow-[8px_8px_0_rgb(0_0_0/0.6)] outline-none phone:inset-0 phone:max-h-none phone:w-auto phone:shadow-none ${layout}`}
       // Fade out in place, even after dragging. With reduced motion turned on,
       // MotionConfig (in Home.tsx) keeps the fade and skips the movement.
       initial={{ opacity: 0, scale: isPhone ? 1 : 0.965 }}
@@ -193,13 +193,13 @@ export function Window({
         onDoubleClick={(event) => {
           if (!isPhone && !(event.target as Element).closest('button')) setExpanded(!expanded)
         }}
-        className="flex shrink-0 cursor-grab touch-none items-center gap-3 max-md:gap-2 border-b border-inherit py-1.5 pr-1.5 pl-3 select-none active:cursor-grabbing max-md:cursor-auto"
+        className="flex shrink-0 cursor-grab touch-none items-center gap-3 phone:gap-2 border-b border-inherit py-1.5 pr-1.5 pl-3 select-none active:cursor-grabbing phone:cursor-auto"
       >
-        <span aria-hidden="true" className="absolute top-1 left-1/2 h-0.5 w-9 -translate-x-1/2 bg-dim md:hidden" />
-        <h2 id={titleId} className="mr-auto min-w-0 truncate text-xs font-medium tracking-[0.12em] uppercase md:max-w-1/2 md:shrink-0">
+        <span aria-hidden="true" className="absolute top-1 left-1/2 h-0.5 w-9 -translate-x-1/2 bg-dim desktop:hidden" />
+        <h2 id={titleId} className="mr-auto min-w-0 truncate text-xs font-medium tracking-[0.12em] uppercase desktop:max-w-1/2 desktop:shrink-0">
           {title}
         </h2>
-        <span className="truncate text-xs text-dim max-md:hidden">{path}</span>
+        <span className="truncate text-xs text-dim phone:hidden">{path}</span>
         {path && (
           <button
             className="ml-auto min-h-8 shrink-0 text-xs text-dim hover:text-ink"
@@ -223,7 +223,7 @@ export function Window({
           type="button"
           onClick={onClose}
           aria-label={`Close ${title}`}
-          className="max-md:size-9 size-7 shrink-0 border border-line text-lg leading-none hover:bg-ink hover:text-panel"
+          className="phone:size-9 size-7 shrink-0 border border-line text-lg leading-none hover:bg-ink hover:text-panel"
         >
           ×
         </button>
@@ -234,7 +234,7 @@ export function Window({
         aria-labelledby={titleId}
         tabIndex={0}
         className={`window-content overflow-auto overscroll-contain focus-visible:outline-offset-[-3px] ${
-          place === 'article' ? 'scroll-pt-16 md:scroll-pt-8' : 'px-5 pt-4 pb-5'
+          place === 'article' ? 'scroll-pt-16 desktop:scroll-pt-8' : 'px-5 pt-4 pb-5'
         }`}
       >
         <motion.div

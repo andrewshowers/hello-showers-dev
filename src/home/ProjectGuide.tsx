@@ -104,9 +104,9 @@ export function ProjectGuide({ project, chapters, sources }: GuideProps) {
       <div aria-hidden="true" className="sticky top-0 z-20 h-0">
         <div ref={progress} className="h-0.5 origin-left scale-x-0 bg-ink" />
       </div>
-      <div className="workflow-guide mx-auto grid max-w-[62rem] md:grid-cols-[12rem_minmax(0,1fr)]">
-        <nav aria-label="Guide contents" className="sticky top-0 z-10 min-w-0 self-start border-b border-line bg-panel md:max-h-[calc(88vh-3rem)] md:overflow-auto md:border-0 md:px-3 md:py-8">
-          <div className="flex items-center gap-3 px-4 text-xs md:hidden">
+      <div className="workflow-guide mx-auto grid max-w-[62rem] desktop:grid-cols-[12rem_minmax(0,1fr)]">
+        <nav aria-label="Guide contents" className="sticky top-0 z-10 min-w-0 self-start border-b border-line bg-panel desktop:max-h-[calc(88vh-3rem)] desktop:overflow-auto desktop:border-0 desktop:px-3 desktop:py-8">
+          <div className="flex items-center gap-3 px-4 text-xs desktop:hidden">
             <label className="flex min-w-0 grow items-center gap-3">
               <span className="shrink-0 text-dim">Jump to</span>
               <select className="h-12 min-w-0 flex-1 bg-panel text-base" value={current}
@@ -124,7 +124,7 @@ export function ProjectGuide({ project, chapters, sources }: GuideProps) {
             {anchor && anchor !== 'overview' &&
               <a href={readerPath + '#' + anchor} aria-label="Read this section in reader view" className="shrink-0 py-3">Read</a>}
           </div>
-          <div className="hidden md:block">
+          <div className="hidden desktop:block">
             <div className="mb-4 pl-2 text-[11px] uppercase tracking-widest text-dim">[ Contents ]</div>
             {chapters.map(({ label }, i) => (
               <div key={label}>
@@ -151,7 +151,7 @@ export function ProjectGuide({ project, chapters, sources }: GuideProps) {
             <div className="mt-5 grid gap-3 border-t border-line px-2 pt-5 text-xs">{sources}</div>
           </div>
         </nav>
-        <article ref={article} className="min-w-0 wrap-anywhere px-5 pb-6 leading-6 md:border-l md:border-line md:px-8 lg:px-12">
+        <article ref={article} className="min-w-0 wrap-anywhere px-5 pb-6 leading-6 desktop:border-l desktop:border-line desktop:px-8 lg:px-12">
           {chapters.map(({ label, title, body }, i) => (
             <section key={label} className="relative border-b border-line py-7 last:border-0">
               <div className="absolute top-6 right-0"><CopyAnchor path={'/projects/' + project.id} anchor={chapterIds[i]} label={label} /></div>
@@ -161,7 +161,7 @@ export function ProjectGuide({ project, chapters, sources }: GuideProps) {
                 </span>
                 <span className={i === 0 ? 'text-2xl font-medium tracking-tight sm:text-3xl' : 'text-xl font-medium'}>{title}</span>
               </h3>
-              {i === 0 && <div className="md:hidden">{formats}</div>}
+              {i === 0 && <div className="desktop:hidden">{formats}</div>}
               {body}
               <div className="mt-5 flex items-center justify-between gap-2 text-xs">
                 {i > 0 && <button className="min-h-11 hover:underline" onClick={() => jump(i - 1)}>← {chapters[i - 1].label}</button>}
@@ -169,7 +169,7 @@ export function ProjectGuide({ project, chapters, sources }: GuideProps) {
               </div>
             </section>
           ))}
-          <div className="grid gap-3 md:hidden">{sources}</div>
+          <div className="grid gap-3 desktop:hidden">{sources}</div>
           <LazyLikes itemId={`projects/${project.id}`} />
         </article>
       </div>

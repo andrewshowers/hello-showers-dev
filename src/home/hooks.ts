@@ -15,8 +15,8 @@ export function useMediaQuery(query: string) {
   return matches
 }
 
-// Phones: below Tailwind's "md" breakpoint (48rem), where max-md: classes apply.
-export const PHONE = '(max-width: 47.99rem)'
+// Match the phone variant in index.css, including short landscape screens.
+export const PHONE = '(width < 48rem) or ((width < 64rem) and (height < 32rem))'
 
 // true when the reader asked their system for less motion.
 export const usePrefersReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)')

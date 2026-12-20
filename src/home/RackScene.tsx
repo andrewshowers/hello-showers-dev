@@ -865,7 +865,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden opacity-0 data-ready:opacity-100 motion-safe:transition-opacity duration-200 md:border-l border-line select-none max-md:h-80 [&>canvas]:touch-pan-y [&>canvas]:cursor-grab max-md:border ${activeId ? '[&>canvas]:opacity-75' : ''}`}
+      className={`relative overflow-hidden opacity-0 data-ready:opacity-100 motion-safe:transition-opacity duration-200 desktop:border-l border-line select-none phone:h-80 [&>canvas]:touch-pan-y [&>canvas]:cursor-grab phone:border ${activeId ? '[&>canvas]:opacity-75' : ''}`}
     >
       {/* The canvas gets inserted here, before the overlay. */}
       <div ref={focusRef} className="rack-focus pointer-events-none absolute top-0 left-0" hidden />
@@ -896,7 +896,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       <div
         ref={controls}
         hidden={!!activeId}
-        className="absolute bottom-[2%] -translate-x-1/2 text-center text-xs text-dim whitespace-nowrap max-md:bottom-1"
+        className="absolute bottom-[2%] -translate-x-1/2 text-center text-xs text-dim whitespace-nowrap phone:bottom-1"
       >
         <div
           role="group"

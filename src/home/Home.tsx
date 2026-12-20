@@ -185,26 +185,26 @@ export function Home() {
 
         {/* inert: while a window covers the page, the page behind it can't be
             clicked or reached with Tab.
-            On desktop (md and up) the page is a column at least as tall as
+            On desktop the page is a column at least as tall as
             the window (dvh: the visible height). The header, index and footer
             keep their natural height and <main> takes what's left, so the
             page fits the window without scrolling. Phones scroll as usual. */}
-        <div inert={!!help || (isPhone && !!active)} className="md:flex md:min-h-dvh md:flex-col">
-          <header className="flex items-baseline gap-8 max-md:justify-between max-md:gap-2 max-md:px-3 max-md:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
+        <div inert={!!help || (isPhone && !!active)} className="home-layout desktop:flex desktop:min-h-dvh desktop:flex-col">
+          <header className="flex items-baseline gap-8 phone:justify-between phone:gap-2 phone:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
             {/* Capitals come from CSS ("uppercase"), not the text itself: some
                 screen readers spell out words typed in capitals, letter by letter. */}
             <Link to="/" className="uppercase no-underline">
               {site.name}
             </Link>
             <span className="text-dim uppercase">Software engineer</span>
-            <button className="ml-auto text-dim hover:text-ink max-md:min-h-8 max-md:min-w-8 max-md:-my-2" onClick={() => setHelp('keys')} aria-label="Keyboard shortcuts">[?]</button>
+            <button className="ml-auto text-dim hover:text-ink phone:hidden" onClick={() => setHelp('keys')} aria-label="Keyboard shortcuts">[?]</button>
             {/* A toggle: aria-pressed tells screen readers whether it's on. */}
             <button
               type="button"
               onClick={toggleEffects}
               aria-pressed={effects}
               aria-keyshortcuts="Escape"
-              className="text-dim uppercase hover:text-ink max-md:hidden"
+              className="text-dim uppercase hover:text-ink phone:hidden"
             >
               <span aria-hidden="true">[Esc] </span>Effects{' '}
               <span aria-hidden="true">{effects ? 'on' : 'off'}</span>
@@ -217,8 +217,8 @@ export function Home() {
               The row is at least 22rem (and never shorter than the intro), so
               a very short window scrolls instead of squashing the rack or
               cutting off the text. */}
-          <main className="grid flex-1 grid-cols-[minmax(18rem,2fr)_3fr] grid-rows-[minmax(22rem,1fr)] border-b border-line p-0 max-md:block">
-            <section className="max-w-[34rem] self-center px-6 py-8 short:py-4 max-md:pb-4">
+          <main className="grid flex-1 grid-cols-[minmax(18rem,2fr)_3fr] grid-rows-[minmax(22rem,1fr)] border-b border-line p-0 phone:block">
+            <section className="max-w-[34rem] self-center px-6 py-8 short:py-4 phone:pb-4">
               <p className="text-xs text-dim">
                 <span aria-hidden="true">// </span>hello.showers.dev
               </p>
@@ -247,7 +247,7 @@ export function Home() {
             <h2 id="index-title" className="mb-3 short:mb-2 text-[11px] tracking-[0.12em] text-dim uppercase">
               Index
             </h2>
-            <ol ref={index} className="rack-index md:border-t border-line">
+            <ol ref={index} className="rack-index desktop:border-t border-line">
               {sections.map((section, i) => (
                 <li key={section.id}>
                   {/* "group" lets the spans inside react to the link's hover. */}
@@ -259,17 +259,17 @@ export function Home() {
                     onPointerLeave={() => setHovered(null)}
                     onFocus={() => setHovered(section.id)}
                     onBlur={() => setHovered(null)}
-                    className="group grid grid-cols-[4rem_12rem_1fr] items-center md:border-b border-line md:py-2 short:py-1 no-underline motion-safe:transition-colors duration-150 md:data-[lit=true]:bg-ink md:data-[lit=true]:text-paper max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-stretch"
+                    className="group grid grid-cols-[4rem_12rem_1fr] items-center desktop:border-b border-line desktop:py-2 short:py-1 no-underline motion-safe:transition-colors duration-150 desktop:data-[lit=true]:bg-ink desktop:data-[lit=true]:text-paper phone:grid-cols-[minmax(0,1fr)_auto] phone:items-stretch"
                   >
                     {isPhone && <MobileUnit kind={section.kind} />}
-                    <span className={`${indexDim} max-md:hidden`}>{String(i + 1).padStart(2, '0')}</span>
+                    <span className={`${indexDim} phone:hidden`}>{String(i + 1).padStart(2, '0')}</span>
                     <span className="unit-title">
                       <span className="unit-name">
                         {section.title}
-                        <span aria-hidden="true" className="md:hidden">›</span>
+                        <span aria-hidden="true" className="desktop:hidden">›</span>
                       </span>
                     </span>
-                    <span className={`${indexDim} max-md:sr-only`}>{section.note}</span>
+                    <span className={`${indexDim} phone:sr-only`}>{section.note}</span>
                   </Link>
                 </li>
               ))}
