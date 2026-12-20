@@ -99,6 +99,7 @@
 @layer components {
   @media (width < 48rem) or ((width < 64rem) and (height < 32rem)) {
     .rack-index {
+      container-type: inline-size;
       --depth: clamp(20px, 7vw, 32px);
       max-width: 30rem;
       padding-top: calc(var(--depth) * 0.58 + 1.5rem);
@@ -191,7 +192,7 @@
       display: flex;
       align-items: center;
       gap: 0.2rem;
-      width: clamp(7rem, 33vw, 10rem);
+      width: clamp(7rem, 38cqw, 10rem);
 
     }
     .unit-title::before {
@@ -328,5 +329,6 @@
     border-right: 1px solid var(--color-line);
     border-bottom: 0;
   }
+  .home-layout .rack-index { --depth: clamp(20px, 3.5vw, 32px); }
   .home-layout > footer { border-top: 1px solid var(--color-line); }
 }
