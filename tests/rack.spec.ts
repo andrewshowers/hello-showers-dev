@@ -151,9 +151,64 @@ test.describe('rack in the browser', () => {
   test.describe('phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-    test('the guide opens in ASCII and a tap opens a unit', async ({ page }) => {
+    test('the guide and Experiment control the same index rack', async ({ page }) => {
+      const canvas = page.locator('.index-layout [data-ready] canvas')
+      await expect(canvas).toBeVisible()
+      const original = await canvas.elementHandle()
       await page.getByText('How the rack works').tap()
+      await expect(page.getByRole('button', { name: '3D model' })).toHaveAttribute('aria-pressed', 'true')
+      await page.getByText('Experiment', { exact: true }).tap()
       await expect(page.getByRole('button', { name: 'ASCII', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.locator('canvas')).toHaveCount(1)
+      expect(await original!.evaluate(node => node.isConnected)).toBe(true)
+    })
+
+    test('scrolling near the index loads the rack without moving the links', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 160 })
+      const requests: string[] = []
+      page.on('request', request => {
+        if (request.url().includes('RackScene')) requests.push(request.url())
+      })
+      await page.reload()
+      const panel = page.locator('.mobile-unit').first()
+      await expect(panel).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      const index = page.locator('.rack-index')
+      const before = await index.boundingBox()
+      expect(requests).toEqual([])
+      await index.scrollIntoViewIfNeeded()
+      await expect(page.locator('[data-ready] canvas')).toBeVisible()
+      await expect(panel).toBeHidden()
+      expect((await index.boundingBox())!.height).toEqual(before!.height)
+      expect(requests.length).toBeGreaterThan(0)
+    })
+
+    test('missing WebGL leaves the CSS rack visible', async ({ page }) => {
+      await page.addInitScript(() => {
+        const getContext = HTMLCanvasElement.prototype.getContext
+        HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
+          apply(target, canvas, args) {
+            return args[0].startsWith('webgl') ? null : Reflect.apply(target, canvas, args)
+          },
+        })
+      })
+      const failed = page.waitForEvent('console', msg => msg.text().includes('The rack could not be drawn'))
+      await page.reload()
+      await failed
+      await expect(page.locator('.mobile-unit').first()).toBeVisible()
+    })
+
+    test('a failed download leaves the CSS panels and links working', async ({ page }) => {
+      await page.route('**/RackScene*', route => route.abort())
+      const failed = page.waitForEvent('console', msg => msg.text().includes('The rack could not be drawn'))
+      await page.reload()
+      await failed
+      await expect(page.locator('.mobile-unit').first()).toBeVisible()
+      await page.getByRole('link', { name: /Projects/ }).tap()
+      await expect(page.getByRole('dialog', { name: 'Projects' })).toBeVisible()
+    })
+
+    test('a tap opens a unit directly from the index', async ({ page }) => {
       const canvas = page.locator('[data-ready] canvas')
       await expect(canvas).toBeVisible()
       const { width, height } = (await canvas.boundingBox())!
@@ -161,22 +216,29 @@ test.describe('rack in the browser', () => {
       await expect(page.getByRole('dialog', { name: 'Projects' })).toBeVisible()
     })
 
-    test('swiping the phone preview turns the rack without opening a section', async ({ page }) => {
-      await page.getByText('How the rack works').click()
-      const canvas = page.locator('[data-ready] canvas')
-      await expect(canvas).toBeVisible()
-      await expect(page.getByText('swipe to rotate')).toBeVisible()
-      await canvas.scrollIntoViewIfNeeded()
-      await expect(canvas).toHaveCSS('touch-action', 'pan-y')
-      const { x, y } = (await canvas.boundingBox())!
-      const client = await page.context().newCDPSession(page)
-      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + 265, y: y + 150 }] })
-      for (const offset of [215, 160, 100, 45]) {
-        await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + offset, y: y + 150 }] })
-      }
-      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-      await expect(page.getByText('[reset view]')).toBeVisible()
-      await expect(page).toHaveURL('/')
-    })
+    for (const vertical of [false, true]) {
+      test(vertical ? 'scroll vertically over the rack' : 'swipe to rotate without navigating', async ({ page }) => {
+        const canvas = page.locator('[data-ready] canvas')
+        await expect(canvas).toBeVisible()
+        await expect(page.getByText('swipe to rotate')).toBeVisible()
+        await canvas.scrollIntoViewIfNeeded()
+        await expect(canvas).toHaveCSS('touch-action', 'pan-y')
+        const { x, y, width } = (await canvas.boundingBox())!
+        const client = await page.context().newCDPSession(page)
+        const start = await page.evaluate(() => scrollY)
+        const point = (offset: number) => ({
+          x: x + width * 0.75 - (vertical ? 0 : offset),
+          y: y + 160 - (vertical ? offset : 0),
+        })
+        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(0)] })
+        for (const offset of [30, 60, 90, 120]) {
+          await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(offset)] })
+        }
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        if (vertical) await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start)
+        else await expect(page.getByText('[reset view]')).toBeVisible()
+        await expect(page).toHaveURL('/')
+      })
+    }
   })
 })

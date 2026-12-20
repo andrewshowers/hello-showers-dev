@@ -491,6 +491,14 @@ test('signing in by email and editing comments keep keyboard focus', async ({ pa
   await checkAccessibility(page)
 })
 
+test('a short desktop keeps the desktop controls and layout', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Keyboard shortcuts' })).toBeVisible()
+  await page.getByRole('button', { name: 'Effects' }).click()
+  await expect(page.locator('.home-layout')).toHaveCSS('display', 'flex')
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
@@ -545,7 +553,10 @@ test.describe('phone', () => {
     expect(targets.violations.map(v => v.nodes.map(n => n.target))).toEqual([])
   })
 
-  test('the index and post work without downloading the rack', async ({ page }) => {
+  test('Save-Data keeps the rack opt-in across rotation and navigation', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+    })
     const rack: string[] = []
     page.on('request', request => {
       if (/RackScene|\/three[.]/.test(request.url())) rack.push(request.url())
@@ -572,7 +583,7 @@ test.describe('phone', () => {
     await expect(page.getByRole('dialog', { name: /Separation/ })).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await page.getByRole('button', { name: /How the rack works/ }).click()
+    await page.getByRole('button', { name: 'Show the live rack' }).tap()
     await expect.poll(() => rack.length).toBeGreaterThan(0)
   })
 
