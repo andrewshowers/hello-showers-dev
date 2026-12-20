@@ -200,5 +200,6 @@ a window per section at `/<section>` and per item at `/<section>/<item>`.
 Content stays in `src/content`. Tailwind v4 (`src/index.css`), Motion,
 JetBrains Mono. Respect reduced motion, keep it keyboard accessible, and
 keep the plain index working with effects off and on phones. Phones load
-three.js only when the visitor opens "How the rack works" (`RackGuide.tsx`);
-rack settings live in `rackOptions.ts` so the index doesn't import three.js.
+three.js near the index unless Save-Data is on. The CSS rack stays in place
+until the first frame and "How the rack works" controls that same rack.
+Rack settings live in `rackOptions.ts` so the index doesn't import three.js.

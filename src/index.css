@@ -98,10 +98,23 @@
 
 @layer components {
   @media (width < 48rem) or ((width < 64rem) and (height < 32rem) and (not (any-pointer: fine))) {
-    .rack-index {
+    /* The links size the row even when the live rack covers the panels. */
+    .index-layout {
+      position: relative;
       container-type: inline-size;
-      --depth: clamp(20px, 7vw, 32px);
       max-width: 30rem;
+      --label-width: clamp(7rem, 38cqw, 10rem);
+    }
+    .live-rack {
+      position: absolute;
+      inset: 0 var(--label-width) 0 0;
+    }
+    .live-rack:not(:has([data-ready])) { visibility: hidden; }
+    /* The dashed lines only line up with the static panels. */
+    .index-layout:has([data-ready]) .mobile-unit,
+    .index-layout:has([data-ready]) .unit-title::before { visibility: hidden; }
+    .rack-index {
+      --depth: clamp(20px, 7vw, 32px);
       padding-top: calc(var(--depth) * 0.58 + 1.5rem);
     }
     .mobile-unit {
@@ -192,8 +205,7 @@
       display: flex;
       align-items: center;
       gap: 0.2rem;
-      width: clamp(7rem, 38cqw, 10rem);
-
+      width: var(--label-width);
     }
     .unit-title::before {
       content: '';

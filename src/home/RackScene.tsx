@@ -48,7 +48,7 @@ const PAPER = new THREE.Color(0x0e0e0d).convertLinearToSRGB()
 
 type Props = {
   activeId?: string
-  preview: boolean
+  mobile: boolean
   reducedMotion: boolean
   stage: number
   options: RackOptions
@@ -57,15 +57,15 @@ type Props = {
   dismiss: () => void
 }
 
-export function RackScene({ options, preview, activeId, reducedMotion, stage, hovered, onHover, dismiss }: Props) {
+export function RackScene({ options, mobile, activeId, reducedMotion, stage, hovered, onHover, dismiss }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const labelRefs = useRef(new Map<string, HTMLAnchorElement>())
   const controls = useRef<HTMLDivElement>(null)
   const navigation = useRef<HTMLElement>(null)
   const rotate = useRef<(direction: number) => void>(() => {})
   const [away, setAway] = useState(false)
-  // Remember a successful interaction for this tab, even when the phone
-  // guide closes or effects are toggled. The hint also works without storage.
+  // Remember a successful interaction for this tab, even when
+  // effects are toggled. The hint also works without storage.
   const [showTip, setShowTip] = useState(() => {
     try {
       return !sessionStorage.getItem('rack-explored')
@@ -141,7 +141,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100)
     // Far enough back that the rack fills FILL of the height.
     const distance = rackHeight / 2 / (Math.tan(THREE.MathUtils.degToRad(14)) * FILL)
-    const center = preview ? 0 : 0.45
+    const center = mobile ? 0 : 0.45
     camera.position.set(center, 0, distance)
     camera.lookAt(center, 0, 0)
 
@@ -479,10 +479,10 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       cellMaterial.uniforms.sceneSize.value.set(sampleW, sampleH)
       displayMaterial.uniforms.cellCount.value.set(cols, rows)
       // Reserve space for the longest label even at the widest rotation.
-      const availableWidth = Math.max(1, w - (preview ? 0 : 152))
+      const availableWidth = Math.max(1, w - (mobile ? 0 : 152))
       camera.position.z = distance * Math.max(1, (h * 0.64) / availableWidth)
       // Leave the feet clear of the controls, including on short screens.
-      const lift = preview ? 29 : Math.max(32, 80 - h * 0.07)
+      const lift = mobile ? 29 : Math.max(32, 80 - h * 0.07)
       camera.setViewOffset(fullW, fullH, 0, Math.round(lift * ratio), fullW, fullH)
       camera.updateMatrixWorld()
       // Centre the instructions under the chassis, allowing for the label column.
@@ -757,7 +757,7 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       renderer.setClearColor(0x000000)
 
       if (!container.hasAttribute('data-ready')) container.setAttribute('data-ready', '')
-      if (preview) return
+      if (mobile) return
 
       // Where a point on the rack lands on the panel, in CSS pixels. Points
       // are measured in the (taller) scene picture, then moved up by the part
@@ -859,16 +859,16 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       container.removeAttribute('data-ready')
       renderer.domElement.remove()
     }
-  }, [preview, reducedMotion, generation])
+  }, [mobile, reducedMotion, generation])
 
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden opacity-0 data-ready:opacity-100 motion-safe:transition-opacity duration-200 desktop:border-l border-line select-none phone:h-80 [&>canvas]:touch-pan-y [&>canvas]:cursor-grab phone:border ${activeId ? '[&>canvas]:opacity-75' : ''}`}
+      className={`relative overflow-hidden opacity-0 data-ready:opacity-100 motion-safe:transition-opacity duration-200 desktop:border-l border-line select-none phone:h-full [&>canvas]:touch-pan-y [&>canvas]:cursor-grab ${activeId ? '[&>canvas]:opacity-75' : ''}`}
     >
       {/* The canvas gets inserted here, before the overlay. */}
       <div ref={focusRef} className="rack-focus pointer-events-none absolute top-0 left-0" hidden />
-      {!preview && <nav ref={navigation} className="pointer-events-none absolute inset-0" aria-label="Rack">
+      {!mobile && <nav ref={navigation} className="pointer-events-none absolute inset-0" aria-label="Rack">
         {sections.map((section, i) => (
           <Link
             key={section.id}
@@ -895,20 +895,20 @@ export function RackScene({ options, preview, activeId, reducedMotion, stage, ho
       <div
         ref={controls}
         hidden={!!activeId}
-        className="absolute bottom-[2%] -translate-x-1/2 text-center text-xs text-dim whitespace-nowrap phone:bottom-1"
+        className="absolute bottom-[2%] -translate-x-1/2 text-center text-xs text-dim whitespace-nowrap phone:bottom-1 phone:w-full phone:whitespace-normal phone:text-[10px]"
       >
         <div
           role="group"
           aria-label="Rotate rack"
           className={`relative flex items-center justify-center gap-1 border motion-safe:transition-colors ${showTip ? 'rack-tip border-line bg-panel' : 'border-transparent'}`}
         >
-          <button onClick={() => rotate.current(-1)} className="size-11 text-base hover:text-ink" aria-label="Rotate left">←</button>
+          <button onClick={() => rotate.current(-1)} className="size-11 shrink-0 text-base hover:text-ink" aria-label="Rotate left">←</button>
           {showTip && <div className="py-1.5">
-            <p className="text-ink">{preview ? 'swipe' : 'drag'} to rotate</p>
-            <p>{preview ? 'tap' : 'click'} a unit to open</p>
+            <p className="text-ink">{mobile ? 'swipe' : 'drag'} to rotate</p>
+            <p>{mobile ? 'tap' : 'click'} a unit to open</p>
           </div>}
-          {away && <button onClick={() => rotate.current(0)} className="h-11 w-36 hover:text-ink">[reset view]</button>}
-          <button onClick={() => rotate.current(1)} className="size-11 text-base hover:text-ink" aria-label="Rotate right">→</button>
+          {away && <button onClick={() => rotate.current(0)} className="h-11 w-36 phone:w-auto hover:text-ink">[reset view]</button>}
+          <button onClick={() => rotate.current(1)} className="size-11 shrink-0 text-base hover:text-ink" aria-label="Rotate right">→</button>
         </div>
       </div>
     </div>

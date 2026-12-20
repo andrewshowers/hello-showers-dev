@@ -1,10 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import { defaultRack, densities, originalRack, type RackOptions } from './rackOptions'
 import type { Section } from './sections'
 
 // "How the rack works": the rack can show each step of how it's drawn, from
-// the plain 3D model to the finished ASCII. On phones it also holds the rack
-// itself (the preview), so Three.js only loads if someone opens the guide.
+// the plain 3D model to the finished ASCII.
 const stages = [
   ['3D model', 'Boxes, lights and a camera make the rack. Drag left or right to see the back.'],
   ['Edges', 'The shader looks for sharp changes in brightness. Each cell votes for a vertical, horizontal or diagonal stroke.'],
@@ -15,19 +14,17 @@ type GuideProps = {
   // Which step is shown (an index into stages). null: the guide is closed.
   stage: number | null
   select: (n: number | null) => void
-  // Phones only: the rack, drawn inside the guide when it opens.
-  preview?: ReactNode
+  mobile: boolean
   // The rack's look, and how to change it ("Experiment").
   options: RackOptions
   change: (options: RackOptions) => void
 }
 
-export function RackGuide({ stage, select, preview, options, change }: GuideProps) {
+export function RackGuide({ stage, select, mobile, options, change }: GuideProps) {
   const guide = useRef<HTMLDivElement>(null)
-  const mobile = preview !== undefined
   const open = stage !== null
   useEffect(() => {
-    if (open && mobile) guide.current?.scrollIntoView({ block: 'start' })
+    if (open && mobile) guide.current?.scrollIntoView({ block: 'nearest' })
   }, [open, mobile])
 
   return (
@@ -36,13 +33,11 @@ export function RackGuide({ stage, select, preview, options, change }: GuideProp
         aria-expanded={open}
         aria-controls="rack-guide"
         className="hover:underline phone:min-h-11"
-        onClick={() => select(open ? null : mobile ? 2 : 0)}
+        onClick={() => select(open ? null : 0)}
       >
         [{open ? '−' : '+'}] How the rack works
-        {mobile && !open && <span className="text-dim"> · View ASCII rack</span>}
       </button>
       <div id="rack-guide" className={open ? undefined : 'invisible phone:hidden'}>
-        {open && preview}
         <div className="my-3 flex flex-wrap gap-1" role="group" aria-label="Rendering stage">
           {stages.map(([name], i) => (
             <button

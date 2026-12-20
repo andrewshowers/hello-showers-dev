@@ -23,7 +23,7 @@ import { findSection, sections } from './sections'
 
 // The rack and three.js are big (most of the site's JavaScript). lazy() puts
 // them in a separate file that's only downloaded when the rack is shown, so
-// the text of the page appears first, and phones fetch it only on request.
+// the text of the page appears first, even while the rack loads.
 const RackScene = lazy(() => import('./RackScene').then((m) => ({ default: m.RackScene })))
 
 // The visitor's effects choice is remembered in localStorage. A first visit
@@ -145,13 +145,35 @@ export function Home() {
     return () => { document.body.style.overflow = overflow }
   }, [isPhone, active, help])
 
-  // Creating the element doesn't fetch Three.js until the preview mounts.
+  // Keep the CSS panels in the links until the first frame is drawn.
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  const [requested, setRequested] = useState(false)
+  const manual = connection?.saveData && !requested
+  const [nearIndex, setNearIndex] = useState(false)
+  useEffect(() => {
+    if (!isPhone || manual || nearIndex || !index.current) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setNearIndex(true)
+    }, { rootMargin: '200px' })
+    observer.observe(index.current)
+    return () => observer.disconnect()
+  }, [isPhone, manual, nearIndex])
+
+  const guide = (
+    <RackGuide mobile={isPhone} options={options} change={setOptions}
+      stage={guideStage} select={setStage} />
+  )
+  const showRack = (
+    <button className="min-h-11 text-xs underline phone:mt-4 phone:border-t phone:border-line phone:pt-2" onClick={() => setRequested(true)}>
+      Show the live rack
+    </button>
+  )
   const scene = (
-    <RackBoundary>
-      <Suspense fallback={isPhone ? <p role="status" className="grid h-80 place-items-center">Loading rack…</p> : null}>
+    <RackBoundary mobile={isPhone}>
+      <Suspense fallback={null}>
         <RackScene
           options={options}
-          preview={isPhone}
+          mobile={isPhone}
           activeId={help ? 'help' : active?.id}
           reducedMotion={reducedMotion}
           hovered={isPhone ? null : hovered}
@@ -212,8 +234,7 @@ export function Home() {
             </button>
           </header>
 
-          {/* Intro on the left, rack on the right. Phones load the rack
-              inside the guide on request.
+          {/* Intro on the left, rack on the right. Phones use the index below.
               flex-1: take the height the header, index and footer leave.
               The row is at least 22rem (and never shorter than the intro), so
               a very short window scrolls instead of squashing the rack or
@@ -233,18 +254,14 @@ export function Home() {
               ))}
               {/* Reserve the guide's space with effects off so the intro
                   stays centred. Keep the hidden controls out of Tab order. */}
-              <div className={isPhone || effects ? undefined : 'invisible'} inert={!isPhone && !effects}>
-                <RackGuide
-                  options={options}
-                  change={setOptions}
-                  stage={guideStage}
-                  select={setStage}
-                  preview={isPhone ? scene : undefined}
-                />
-              </div>
+              {!isPhone && (
+                <div className={effects ? undefined : 'invisible'} inert={!effects}>
+                  {manual ? showRack : guide}
+                </div>
+              )}
             </section>
 
-            {effects && !isPhone && scene}
+            {effects && !isPhone && !manual && scene}
           </main>
 
           {/* Keep the index available even when the rack cannot load. */}
@@ -252,33 +269,39 @@ export function Home() {
             <h2 id="index-title" className="mb-3 short:mb-2 text-[11px] tracking-[0.12em] text-dim uppercase">
               Index
             </h2>
-            <ol ref={index} className="rack-index desktop:border-t border-line">
-              {sections.map((section, i) => (
-                <li key={section.id}>
-                  {/* "group" lets the spans inside react to the link's hover. */}
-                  <Link
-                    to={`/${section.id}`}
-                    aria-current={active?.id === section.id}
-                    data-lit={hovered === section.id || active?.id === section.id}
-                    onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(section.id) }}
-                    onPointerLeave={() => setHovered(null)}
-                    onFocus={() => setHovered(section.id)}
-                    onBlur={() => setHovered(null)}
-                    className="group grid grid-cols-[4rem_12rem_1fr] items-center desktop:border-b border-line desktop:py-2 short:py-1 no-underline motion-safe:transition-colors duration-150 desktop:data-[lit=true]:bg-ink desktop:data-[lit=true]:text-paper phone:grid-cols-[minmax(0,1fr)_auto] phone:items-stretch"
-                  >
-                    {isPhone && <MobileUnit kind={section.kind} />}
-                    <span className={`${indexDim} phone:hidden`}>{String(i + 1).padStart(2, '0')}</span>
-                    <span className="unit-title">
-                      <span className="unit-name">
-                        {section.title}
-                        <span aria-hidden="true" className="desktop:hidden">›</span>
+            <div className="index-layout">
+              <ol ref={index} className="rack-index desktop:border-t border-line">
+                {sections.map((section, i) => (
+                  <li key={section.id}>
+                    {/* "group" lets the spans inside react to the link's hover. */}
+                    <Link
+                      to={`/${section.id}`}
+                      aria-current={active?.id === section.id}
+                      data-lit={hovered === section.id || active?.id === section.id}
+                      onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(section.id) }}
+                      onPointerLeave={() => setHovered(null)}
+                      onFocus={() => setHovered(section.id)}
+                      onBlur={() => setHovered(null)}
+                      className="group grid grid-cols-[4rem_12rem_1fr] items-center desktop:border-b border-line desktop:py-2 short:py-1 no-underline motion-safe:transition-colors duration-150 desktop:data-[lit=true]:bg-ink desktop:data-[lit=true]:text-paper phone:grid-cols-[minmax(0,1fr)_auto] phone:items-stretch"
+                    >
+                      {isPhone && <MobileUnit kind={section.kind} />}
+                      <span className={`${indexDim} phone:hidden`}>{String(i + 1).padStart(2, '0')}</span>
+                      <span className="unit-title">
+                        <span className="unit-name">
+                          {section.title}
+                          <span aria-hidden="true" className="desktop:hidden">›</span>
+                        </span>
                       </span>
-                    </span>
-                    <span className={`${indexDim} phone:sr-only`}>{section.note}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
+                      <span className={`${indexDim} phone:sr-only`}>{section.note}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+              {isPhone && effects && !manual && (nearIndex || requested) && (
+                <div className="live-rack">{scene}</div>
+              )}
+            </div>
+            {isPhone && effects && (manual ? showRack : guide)}
           </section>
 
           <footer className="px-6 pt-4 pb-8 short:pt-2 short:pb-4 text-xs text-dim">

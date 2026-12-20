@@ -7,7 +7,7 @@
 
 import { Component, type ReactNode } from 'react'
 
-type Props = { children: ReactNode }
+type Props = { children: ReactNode; mobile: boolean }
 type State = { failed: boolean }
 
 export class RackBoundary extends Component<Props, State> {
@@ -26,6 +26,7 @@ export class RackBoundary extends Component<Props, State> {
 
   render() {
     if (!this.state.failed) return this.props.children
+    if (this.props.mobile) return null // The CSS panels are still there.
     return (
       <div className="flex items-center justify-center border-l border-line p-8 text-xs text-dim">
         <p>[ rack offline: this browser can't draw it. Use the index to open a section. ]</p>
