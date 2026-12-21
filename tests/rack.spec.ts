@@ -220,11 +220,36 @@ test.describe('rack in the browser', () => {
       await expect(page.getByRole('dialog', { name: 'Projects' })).toBeVisible()
     })
 
+    test('portrait links sit on the rack and remain usable after rotation', async ({ page }) => {
+      const canvas = page.locator('[data-ready] canvas')
+      await expect(canvas).toBeVisible()
+      for (const [width, height] of [[320, 640], [375, 667], [390, 844]]) {
+        await page.setViewportSize({ width, height })
+        const rack = (await canvas.boundingBox())!
+        const plates = page.locator('.unit-title')
+        await expect(plates).toHaveCount(5)
+        let bottom = rack.y
+        for (const plate of await plates.all()) {
+          const box = (await plate.boundingBox())!
+          expect(box.height).toBeGreaterThanOrEqual(44)
+          expect(box.y).toBeGreaterThanOrEqual(bottom)
+          expect(box.x).toBeGreaterThanOrEqual(rack.x)
+          expect(box.x + box.width).toBeLessThanOrEqual(rack.x + rack.width)
+          bottom = box.y + box.height
+        }
+        expect(bottom).toBeLessThanOrEqual(rack.y + rack.height)
+      }
+      await page.getByRole('button', { name: 'Rotate right' }).tap()
+      await expect(page.getByText('[reset view]')).toBeVisible()
+      await page.getByRole('link', { name: /Writing/ }).tap()
+      await expect(page.getByRole('dialog', { name: 'Writing' })).toBeVisible()
+    })
+
     test('a tap opens a unit directly from the index', async ({ page }) => {
       const canvas = page.locator('[data-ready] canvas')
       await expect(canvas).toBeVisible()
       const { width, height } = (await canvas.boundingBox())!
-      await canvas.tap({ position: { x: width / 2, y: height * 0.41 } })
+      await canvas.tap({ position: { x: width * 0.63, y: height * 0.41 } })
       await expect(page.getByRole('dialog', { name: 'Projects' })).toBeVisible()
     })
 

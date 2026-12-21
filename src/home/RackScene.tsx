@@ -864,6 +864,7 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
   return (
     <div
       ref={containerRef}
+      data-turned={away}
       className={`relative overflow-hidden opacity-0 data-ready:opacity-100 motion-safe:transition-opacity duration-200 desktop:border-l border-line select-none phone:h-full [&>canvas]:touch-pan-y [&>canvas]:cursor-grab ${activeId ? '[&>canvas]:opacity-75' : ''}`}
     >
       {/* The canvas gets inserted here, before the overlay. */}
@@ -903,7 +904,7 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
           className={`relative flex items-center justify-center gap-1 phone:gap-0 border motion-safe:transition-colors ${showTip ? 'rack-tip border-line bg-panel' : 'border-transparent'}`}
         >
           <button onClick={() => rotate.current(-1)} className="size-11 shrink-0 text-base hover:text-ink" aria-label="Rotate left">←</button>
-          {showTip && mobile && <p className="text-ink">swipe to rotate<br />tap to open</p>}
+          {showTip && mobile && <p className="text-ink">swipe to rotate · tap to open</p>}
           {showTip && !mobile && <div className="py-1.5">
             <p className="text-ink">drag to rotate</p>
             <p>click a unit to open</p>

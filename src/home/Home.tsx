@@ -270,7 +270,7 @@ export function Home() {
             <h2 id="index-title" className="phone:sr-only mb-3 short:mb-2 text-[11px] tracking-[0.12em] text-dim uppercase">
               Index
             </h2>
-            <div className="index-layout">
+            <div className="index-layout" data-guide-open={guideStage !== null}>
               <ol ref={index} className="rack-index desktop:border-t border-line">
                 {sections.map((section, i) => (
                   <li key={section.id}>

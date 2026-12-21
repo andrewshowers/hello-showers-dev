@@ -228,6 +228,7 @@
       border-top: 1px dashed var(--color-dim);
     }
     .unit-name {
+      background: var(--plate-background, transparent);
       display: flex;
       align-items: center;
       gap: 0.4rem;
@@ -361,4 +362,67 @@
   }
   .home-layout .rack-index { --depth: clamp(20px, 3.5vw, 32px); }
   .phone-guide #rack-guide { max-height: max(10rem, 100svh - 18rem); }
+}
+
+/* In portrait the links sit on the faceplates. Opening the guide returns to
+   the compact rack so the controls and model fit together. */
+@media (width < 48rem) and (orientation: portrait) {
+  .index-layout[data-guide-open=false] {
+    margin-inline: auto;
+    width: 100%;
+    height: clamp(21.25rem, 100svh - 17rem, 144vw);
+    container-type: size;
+
+    .live-rack { inset: 0; }
+    .rack-tip { border-color: transparent; background: transparent; }
+    .rack-tip::before { display: none; }
+
+    /* The camera fits the model by height or width, whichever is tighter.
+       The five sections occupy 1, 1, 4, 2 and 2 units with gaps between. */
+    .rack-index {
+      --unit: min(4.15cqh, 6.5cqw);
+      --small: max(44px, 2 * var(--unit));
+      position: absolute;
+      left: calc(50% - 4.8 * var(--unit));
+      /* Projects sits a little above the middle of the raised chassis. */
+      top: max(2rem, 50% - 29px - 2.9 * var(--unit) - 2 * var(--small));
+      display: grid;
+      grid-template-rows: repeat(2, var(--small)) calc(5 * var(--unit)) repeat(2, max(44px, 3 * var(--unit)));
+      min-height: 0;
+      padding: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .rack-index a {
+      position: relative;
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+    .unit-title {
+      width: 7.25rem;
+      min-height: 44px;
+      pointer-events: auto;
+    }
+    .unit-title::before { display: none; }
+    .unit-name {
+      width: 100%;
+      justify-content: space-between;
+      padding: 2px 8px;
+      --plate-background: var(--color-paper);
+      border: 1px solid var(--color-dim);
+      font-size: 0.8125rem;
+    }
+    .mobile-unit {
+      position: absolute;
+      pointer-events: auto;
+      z-index: -1;
+      left: calc(-1 * var(--unit));
+      width: calc(10.5 * var(--unit));
+      inset-block: 0;
+      transform: skewY(4deg);
+    }
+    .faceplate { height: 100%; }
+    &:has([data-turned=true]) .rack-index { left: 0; }
+  }
 }
