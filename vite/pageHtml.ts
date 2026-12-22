@@ -12,7 +12,7 @@
 //
 // It also writes 404.html (for addresses nothing lives at) and sitemap.xml.
 //
-// `npm run dev` has none of these files, so there every page address gets
+// `pnpm run dev` has none of these files, so there every page address gets
 // index.html (see devFallback below).
 import { runnerImport, type Connect, type Plugin } from 'vite'
 
