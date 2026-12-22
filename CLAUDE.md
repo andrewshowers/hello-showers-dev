@@ -9,28 +9,32 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
 - Node 24 (`.nvmrc`). In Claude Code's shell nvm's Node 22 comes first on
   `PATH`; prepend `~/.nvm/versions/node/v24.24.0/bin` (the `cf` CLI needs
   Node >= 22.23).
-- `npm run dev` (http://localhost:5173), `npm run typecheck`, `npm run lint`,
-  `npm run build`.
+- Use pnpm (version in `package.json`'s `packageManager`). Never use npm or
+  npx. Install with `pnpm install --frozen-lockfile`; run a package's
+  command with `pnpm exec` and a one-off tool with `pnpm dlx`. Install
+  scripts and the 3-day minimum release age are set in `pnpm-workspace.yaml`.
+- `pnpm run dev` (http://localhost:5173), `pnpm run typecheck`,
+  `pnpm run lint`, `pnpm run build`.
 - Deploys: GitHub Actions (`.github/workflows/deploy.yml`) on every push to
-  `main`, with `npx cf deploy`. Cloudflare config is `cloudflare.config.ts`
+  `main`, with `pnpm exec cf deploy`. Cloudflare config is `cloudflare.config.ts`
   (the Cloudflare Vite plugin no longer reads `wrangler.jsonc`).
 
 ### Running tests in parallel checkouts
 
 - Keep the assigned `AGENT_PORT_BASE` exported for the whole run, including
-  `npm run db:stop`. If assigning ports yourself, give each checkout a different
+  `pnpm run db:stop`. If assigning ports yourself, give each checkout a different
   block of 100 free ports and set the base to its first port.
-- `npm run test:browser` uses `PORT`, then `AGENT_PORT_BASE`, then 5198.
+- `pnpm run test:browser` uses `PORT`, then `AGENT_PORT_BASE`, then 5198.
   If `PORT` is already set, keep it at the base or unset it.
-- `npm run test:db`, `npm run db:stop` and local data exports use
+- `pnpm run test:db`, `pnpm run db:stop` and local data exports use
   `scripts/local-db.sh`. It sets `SUPABASE_PROJECT_ID` to
   `hello-showers-dev-<base>` and the Supabase port variables to offsets
   20–29 from the base (`SUPABASE_DB_PORT` is base + 22). With no base,
   the CLI uses its usual settings from `supabase/config.jsonc`
   (project `hello-showers-dev`, database port 54322).
 - For other local commands use the same wrapper, for example
-  `npx -c 'bash scripts/local-db.sh migration up --local'`.
-  A direct `npx supabase` command doesn't read `AGENT_PORT_BASE`.
+  `pnpm exec bash scripts/local-db.sh migration up --local`.
+  A direct `pnpm exec supabase` command doesn't read `AGENT_PORT_BASE`.
 
 ## Rules
 
@@ -64,7 +68,7 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
     it, and embed them with
     `https://github.com/<owner>/<repo>/blob/pr-assets/<name>/<file>.png?raw=true`.
     Keep that link form: a workflow deletes the branch when the PR closes.
-    Take them with `npx -y playwright@1.66.0 screenshot` against a local
+    Take them with `pnpm dlx playwright@1.66.0 screenshot` against a local
     server; don't add Playwright to the project.
   - **How I tested it**: commands run and what they showed.
   - **Decisions and open questions**: what was chosen without asking, and
@@ -82,7 +86,7 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
 Tags: `01-scaffold`, `02-pages`, `03-domain` (custom domain and the
 redesign), `04-guestbook` (GitHub and email sign-in; email goes through
 Resend SMTP, configured in the Supabase dashboard), `05-rls` (pgTAP tests
-in `supabase/tests`, run by `npm run test:db` locally and in CI before
+in `supabase/tests`, run by `pnpm run test:db` locally and in CI before
 deploy). `06-likes-comments` (items/likes/comments tables; post windows at
 `/writing/<id>`; sign-in shared via `session.ts` and `SignIn.tsx`). Next: 7
 polish. A new post or project needs a migration inserting its `items` row.

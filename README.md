@@ -42,12 +42,19 @@ your website.
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org) 24 (the version is in `.nvmrc`; with
-[nvm](https://github.com/nvm-sh/nvm), run `nvm use`).
+[nvm](https://github.com/nvm-sh/nvm), run `nvm use`) and
+[pnpm](https://pnpm.io/installation) 12. The exact pnpm version is the
+`packageManager` field in `package.json`.
 
 ```sh
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
+
+`--frozen-lockfile` installs exactly the versions in `pnpm-lock.yaml`.
+pnpm's settings are in [`pnpm-workspace.yaml`](pnpm-workspace.yaml): which
+packages may run a script while installing, and a 3-day wait before a newly
+published version gets installed.
 
 Then open the address it prints (usually http://localhost:5173).
 
@@ -60,19 +67,19 @@ Install Chromium once, then run the tests. On Linux, `--with-deps` can
 ask for your sudo password to install system packages.
 
 ```sh
-npx playwright install --with-deps chromium --only-shell
-npm run test:browser
+pnpm exec playwright install --with-deps chromium --only-shell
+pnpm run test:browser
 ```
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Starts a local server that reloads as you edit |
-| `npm run build` | Type-checks and builds the site for deployment |
-| `npm run lint` | Checks the code for common mistakes |
-| `npm run deploy` | Deploys to Cloudflare from your computer (normally GitHub does this) |
-| `npm run test:browser` | Opens the site in Chromium and checks navigation, accessibility, the guestbook, likes, and comments |
-| `npm run test:db` | Tests the database rules in a throwaway copy of the database (needs [Docker](https://docs.docker.com/get-docker/)) |
-| `npm run db:stop` | Stops the local database and keeps its data for next time |
+| `pnpm run dev` | Starts a local server that reloads as you edit |
+| `pnpm run build` | Type-checks and builds the site for deployment |
+| `pnpm run lint` | Checks the code for common mistakes |
+| `pnpm run deploy` | Deploys to Cloudflare from your computer (normally GitHub does this) |
+| `pnpm run test:browser` | Opens the site in Chromium and checks navigation, accessibility, the guestbook, likes, and comments |
+| `pnpm run test:db` | Tests the database rules in a throwaway copy of the database (needs [Docker](https://docs.docker.com/get-docker/)) |
+| `pnpm run db:stop` | Stops the local database and keeps its data for next time |
 
 ## How it gets online
 
@@ -84,7 +91,7 @@ like losing the connection halfway through a visit.
 
 A push to `main` runs [the deploy workflow](.github/workflows/deploy.yml).
 It calls those same checks first. Once they pass, a separate job runs
-`npx cf deploy` to build and upload the Worker named `hello-showers-dev`.
+`pnpm exec cf deploy` to build and upload the Worker named `hello-showers-dev`.
 
 How the Worker runs is set in [`cloudflare.config.ts`](cloudflare.config.ts).
 The one setting worth knowing: unknown paths like `/projects/homelab` get
@@ -182,7 +189,7 @@ honest.
 
 The tests use [pgTAP](https://pgtap.org), a testing library for Postgres.
 Each test is one line of SQL that passes or fails, like "A cannot post as B"
-or "a message over 280 characters is refused". `npm run test:db` uses the
+or "a message over 280 characters is refused". `pnpm run test:db` uses the
 Supabase CLI to start Postgres in Docker and runs everything in
 `supabase/tests/`. On the first run, the CLI builds the database from
 `supabase/migrations/`. On later runs it can reuse the local database.
@@ -249,20 +256,20 @@ happen the way they're supposed to.
 1. Add the entry to [posts.ts](src/content/posts.ts) or
    [projects.ts](src/content/projects.ts). Pick an ID you can keep. It's part
    of the URL and connects the item to its likes and comments.
-2. Run `npx supabase migration new add_item`. In the new SQL file, insert
+2. Run `pnpm exec supabase migration new add_item`. In the new SQL file, insert
    the matching row. For a post with the ID `my-post`, write
    `insert into public.items (id, kind) values ('writing/my-post', 'post');`.
    For a project, use `'projects/my-project'` and `'project'`.
 3. If the local database is running, apply the migration with
-   `npx supabase migration up --local`. Run `npm run test:db`. Starting a
+   `pnpm exec supabase migration up --local`. Run `pnpm run test:db`. Starting a
    fresh database applies the migrations automatically.
 4. Apply the migration to the hosted database before pushing the site.
    The deploy workflow runs tests on a separate database and leaves the
    hosted one alone.
 
-   With the CLI in this repo, link your project once with `npx supabase link`.
-   Check the target and pending changes with `npx supabase db push --remote --dry-run`.
-   The CLI defaults to the local database. `npx supabase db push --remote` applies any
+   With the CLI in this repo, link your project once with `pnpm exec supabase link`.
+   Check the target and pending changes with `pnpm exec supabase db push --remote --dry-run`.
+   The CLI defaults to the local database. `pnpm exec supabase db push --remote` applies any
    migrations the hosted database hasn't run yet and records each one under
    its file's version, so the history and the files stay in step.
 
@@ -288,12 +295,20 @@ clone, you can run the first one like this.
 
 ```sh
 git switch --detach 01-scaffold
-npm ci
-npm run dev
+pnpm import
+pnpm install --frozen-lockfile --allow-build=workerd
+pnpm run dev
 ```
 
-Stop the server with Ctrl+C, switch to the next tag, and run the two npm
-commands again. "Detached" means you're looking at a point in history. If
+The tags were made with npm, so they have npm's `package-lock.json`
+instead of a `pnpm-lock.yaml`. `pnpm import` writes a `pnpm-lock.yaml` with
+the same versions. `--allow-build=workerd` lets Cloudflare's local runtime
+finish installing, and pnpm saves that choice in a new `pnpm-workspace.yaml`.
+
+Stop the server with Ctrl+C. Delete the two files pnpm made
+(`rm pnpm-lock.yaml pnpm-workspace.yaml`), switch to the next tag, and run
+the three pnpm commands again. Git won't switch back to `main` while those
+files are there, because `main` has its own copies. "Detached" means you're looking at a point in history. If
 you want to keep an experiment, give it a branch with
 `git switch -c my-experiment`. Use `git switch main` to come back.
 
@@ -365,26 +380,26 @@ own Supabase project or the browser tests in step 7.
 ### 5. Check who can change what · `05-rls`
 
 The guestbook already had database rules. Now I wanted a way to tell if
-I'd broken one. Start Docker and run `npm run test:db`. Open
+I'd broken one. Start Docker and run `pnpm run test:db`. Open
 `supabase/tests/database/guestbook.test.sql` and follow the two visitors
 through the test. Before you read the expected result, guess what happens
 when the second person tries to edit the first person's entry.
 
 The [testing notes](#testing-the-rules) explain what broke the first time
 I built a database from scratch. There's a wrinkle when you switch tags,
-too. Git changes the files, but `npm run db:stop` keeps the database.
+too. Git changes the files, but `pnpm run db:stop` keeps the database.
 That can leave you running step 6's tests against step 5's tables.
 
-**Only if this is a throwaway database**, run `npm run db:stop -- --no-backup`
+**Only if this is a throwaway database**, run `pnpm run db:stop --no-backup`
 before switching tags. That deletes this project's local Supabase data,
-so the next `npm run test:db` builds a fresh database from the new tag.
+so the next `pnpm run test:db` builds a fresh database from the new tag.
 Even a second copy of this repo on the same computer uses the same local
 database by default. To run tests side by side, give each checkout its own
 `AGENT_PORT_BASE` as described in [CLAUDE.md](CLAUDE.md#running-tests-in-parallel-checkouts).
 
 ### 6. Give a post a conversation · `06-likes-comments`
 
-Run `npm run test:db` again, then open Writing on the site and pick a post.
+Run `pnpm run test:db` again, then open Writing on the site and pick a post.
 Trace its ID from `src/content/posts.ts` to `src/home/sections.tsx` and
 then to the `items` table. That same ID is how a comment finds its post.
 The [likes and comments section](#likes-and-comments) explains why the
@@ -418,7 +433,7 @@ Run `git show 35454c2` to see how little code it took to fix that.
 
 ### 7. Try it as a visitor
 
-On `main`, run `npm ci` again and try the [browser tests](#run-it-on-your-computer).
+On `main`, run `pnpm install --frozen-lockfile` again and try the [browser tests](#run-it-on-your-computer).
 Look in [the test file](tests/site.spec.ts) for the phone test that opens a
 post. It checks that the browser hasn't downloaded the rack. Then it opens
 the guide and checks that the download actually happens.
