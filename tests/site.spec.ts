@@ -137,6 +137,9 @@ test('the AI walkthrough lets a reviewer explore each decision and open the runn
   await expect(walkthrough.getByRole('heading', { name: /Review the diff and request changes/ })).toBeFocused()
   await expect(contents.getByRole('button', { name: /The workflow/ })).toHaveAttribute('aria-current', 'location')
   await contents.getByRole('button', { name: /What if/ }).click()
+  // The jump moves focus to the chapter heading once the route updates.
+  // Wait for it, or it can take focus from a choice the test just focused.
+  await expect(walkthrough.getByRole('heading', { name: /What if…\?/ })).toBeFocused()
   for (const [choice, outcome] of [
     ['Nope, let’s try that again', 'Same issue → new PR'],
     ['That’s actually my fault', 'Update the issue → revisit the PR'],
@@ -153,6 +156,7 @@ test('the AI walkthrough lets a reviewer explore each decision and open the runn
     await expect(walkthrough.getByText(outcome, { exact: true })).toBeVisible()
   }
   await contents.getByRole('button', { name: /Under the hood/ }).click()
+  await expect(walkthrough.getByRole('heading', { name: /Under the hood/ })).toBeFocused()
   await walkthrough.locator('summary').filter({ hasText: 'Queue & dispatch' }).click()
   await expect(walkthrough.getByRole('link', { name: 'View agent-runner on GitHub' }))
     .toHaveAttribute('href', 'https://github.com/andrewshowers/homelab/blob/main/roles/devbox/templates/agent-runner.j2')
