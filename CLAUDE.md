@@ -15,8 +15,8 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
   scripts and the 3-day minimum release age are set in `pnpm-workspace.yaml`.
 - `pnpm run dev` (http://localhost:5173), `pnpm run typecheck`,
   `pnpm run lint`, `pnpm run build`.
-- Deploys: GitHub Actions (`.github/workflows/deploy.yml`) on every push to
-  `main`, with `pnpm exec cf deploy`. Cloudflare config is `cloudflare.config.ts`
+- Deploys: GitHub Actions (`.github/workflows/deploy.yml`) after approval on
+  public `main`, with `pnpm exec cf deploy`. Cloudflare config is `cloudflare.config.ts`
   (the Cloudflare Vite plugin no longer reads `wrangler.jsonc`).
 
 ### Running tests in parallel checkouts
@@ -35,6 +35,32 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
 - For other local commands use the same wrapper, for example
   `pnpm exec bash scripts/local-db.sh migration up --local`.
   A direct `pnpm exec supabase` command doesn't read `AGENT_PORT_BASE`.
+
+## Production approval
+
+Merging publishes the code immediately. The public Deploy workflow runs
+checks, then waits for the production reviewer. Leave private Deploy off.
+Only the owner or an assistant acting on the owner's explicit go for this
+site, commit and run may approve. Never infer consent from merge permission.
+Ask again for a changed SHA or another attempt. Bot workers never approve.
+
+Verify the public Deploy run is waiting after successful checks, its head
+matches current main and the reviewed change, and production is pending.
+Set RUN_ID to that run and REASON to a short public explanation.
+
+```sh
+repo=andrewshowers/hello-showers-dev
+gh run view "$RUN_ID" -R "$repo"
+gh api "repos/$repo/commits/main" --jq .sha
+path="repos/$repo/actions/runs/$RUN_ID"
+gh api "$path/pending_deployments"
+gh api -X POST "$path/pending_deployments" -F 'environment_ids[]=31794927433' \
+  -f state=approved -f comment="$REASON"
+gh api "$path/approvals"
+gh run watch "$RUN_ID" -R "$repo" --exit-status
+```
+
+Check the live site after deployment. Stop if any verification fails.
 
 ## Rules
 
@@ -76,7 +102,7 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
   - **Before merging**: only what Andrew must do by hand first.
   - Last line `Closes #<n>` when the PR finishes an issue.
 - If stuck, push what there is and open a draft PR saying where it stopped.
-- Workshop specifics: merging deploys, so a change that needs a database
+- Workshop specifics: merging publishes, so a change that needs a database
   migration says so under **Before merging** (migrations go to the live
   database first; see Milestones). Keep the content rule in PR text too:
   everything merged becomes public.

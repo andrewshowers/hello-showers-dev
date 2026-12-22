@@ -1,4 +1,4 @@
-# Deploys the site to Cloudflare on every push to main.
+# Deploys the site to Cloudflare after production approval.
 #
 # Needs two settings in the GitHub repo (Settings → Secrets and variables → Actions):
 #   secret   CLOUDFLARE_API_TOKEN   a token that can deploy only this Worker
@@ -28,6 +28,7 @@ jobs:
 
   deploy:
     needs: checks
+    environment: production
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
