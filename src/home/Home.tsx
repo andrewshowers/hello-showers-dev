@@ -16,7 +16,7 @@ import { Console } from './Console'
 import { defaultRack } from './rackOptions'
 import { MobileUnit, RackGuide } from './RackGuide'
 import { RackBoundary } from './RackBoundary'
-import { PHONE, useMediaQuery, usePrefersReducedMotion } from './hooks'
+import { PHONE, useMediaQuery, usePrefersReducedMotion, useShortcutsSetting } from './hooks'
 import { Window } from './Window'
 import { findSection, sections } from './sections'
 
@@ -68,6 +68,8 @@ export function Home() {
   const [hovered, setHovered] = useState<string | null>(null)
   // A small window on top of everything: the shortcuts list or the console.
   const [help, setHelp] = useState<'keys' | 'console' | null>(null)
+  // The single-key shortcuts (1-5, ?, "help") can be turned off in that list.
+  const [shortcuts, setShortcuts] = useShortcutsSetting()
   // With a project open, two windows show. Clicking the list window brings it
   // to the front; this remembers that for the current URL only (routeKey
   // changes on every navigation, so opening another project resets it).
@@ -104,11 +106,11 @@ export function Home() {
       // Typing in a form (like the guestbook) isn't a shortcut.
       if ((event.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
       if (event.key === '?') {
-        setHelp((shown) => shown ? null : 'keys')
+        if (shortcuts) setHelp((shown) => shown ? null : 'keys')
         return
       }
       if (help) return
-      if (!sectionId) {
+      if (shortcuts && !sectionId) {
         sequence = (sequence + event.key).slice(-4)
         if (sequence === 'help') {
           // The final key opens a focused input before its text is inserted.
@@ -117,7 +119,7 @@ export function Home() {
         }
       }
       // 1-5 open the section with that number in the index.
-      const shortcut = sections.find((_, i) => String(i + 1) === event.key)
+      const shortcut = shortcuts && sections.find((_, i) => String(i + 1) === event.key)
       if (shortcut) navigate(`/${shortcut.id}`)
       // Up and down move focus through the index links, wrapping round.
       if (!sectionId && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
@@ -131,7 +133,7 @@ export function Home() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sectionId, itemId, sectionPath, navigate, help, isPhone])
+  }, [sectionId, itemId, sectionPath, navigate, help, isPhone, shortcuts])
 
   // On phones a window fills the screen: stop the page behind it scrolling.
   useEffect(() => {
@@ -344,11 +346,24 @@ export function Home() {
                 <Console close={() => setHelp(null)} />
               ) : (
                 <>
-                  <p>1–5 · Open a rack unit by its index number</p>
+                  {/* A switch: role="switch" and aria-checked tell screen
+                      readers it's on or off. Off, the single keys below
+                      do nothing; [?] in the header still opens this list. */}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={shortcuts}
+                    onClick={() => setShortcuts(!shortcuts)}
+                    className="mb-3 hover:text-ink"
+                  >
+                    <span aria-hidden="true">[{shortcuts ? 'x' : ' '}] </span>Single-key shortcuts{' '}
+                    <span aria-hidden="true">{shortcuts ? 'on' : 'off'}</span>
+                  </button>
+                  <p className={shortcuts ? '' : 'text-dim'}>1–5 · Open a rack unit by its index number</p>
+                  <p className={shortcuts ? '' : 'text-dim'}>? · Show or hide these shortcuts</p>
                   <p>↑ ↓ · Move through the index from the home page</p>
                   <p>Enter · Open the selected link</p>
                   <p>Esc · Close the top window or toggle desktop effects</p>
-                  <p>? · Show or hide these shortcuts</p>
                 </>
               )}
             </Window>
