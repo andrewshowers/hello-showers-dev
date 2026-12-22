@@ -341,6 +341,27 @@ test('guide links and Markdown work in both reading modes', async ({ page }) => 
   await checkAccessibility(page)
 })
 
+// Signs in by email and returns the computed font size of each form field:
+// the email box, the code box, then the guestbook name and message boxes.
+async function fieldSizes(page: Page) {
+  const size = (locator: ReturnType<Page['getByLabel']>) =>
+    locator.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
+  const sizes: number[] = []
+
+  await page.goto('/guestbook')
+  const email = page.getByLabel('Or sign in with email')
+  sizes.push(await size(email))
+  await email.fill('reader@example.com')
+  await page.getByRole('button', { name: 'Email me a code' }).click()
+  const code = page.getByLabel('Code', { exact: true })
+  sizes.push(await size(code))
+  await code.fill('123456')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  sizes.push(await size(page.getByRole('textbox', { name: 'Name' })))
+  sizes.push(await size(page.getByRole('textbox', { name: 'Message' })))
+  return sizes
+}
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
@@ -418,27 +439,6 @@ test.describe('phone', () => {
     await expect.poll(() => rack.length).toBeGreaterThan(0)
   })
 
-  test('form fields use at least 16px text so iPhones do not zoom in', async ({ page }) => {
-    const size = (locator: ReturnType<Page['getByLabel']>) =>
-      locator.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
-
-    await page.goto('/guestbook')
-    const email = page.getByLabel('Or sign in with email')
-    expect(await size(email)).toBeGreaterThanOrEqual(16)
-    await email.fill('reader@example.com')
-    await page.getByRole('button', { name: 'Email me a code' }).click()
-    const code = page.getByLabel('Code', { exact: true })
-    expect(await size(code)).toBeGreaterThanOrEqual(16)
-    await code.fill('123456')
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-    expect(await size(page.getByRole('textbox', { name: 'Name' }))).toBeGreaterThanOrEqual(16)
-    expect(await size(page.getByRole('textbox', { name: 'Message' }))).toBeGreaterThanOrEqual(16)
-    // Zooming stays allowed.
-    await page.goto('/')
-    const viewport = await page.locator('meta[name=viewport]').getAttribute('content')
-    expect(viewport).not.toMatch(/maximum-scale|user-scalable/)
-  })
-
   test('a post recovers from a failed load and supports editing and deleting', async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem('offline', 'comments'))
     await page.goto(post)
@@ -482,5 +482,29 @@ test.describe('phone', () => {
     await page.getByRole('textbox', { name: 'Message' }).fill('Hello from the test')
     await page.getByText('Sign the guestbook', { exact: true }).click()
     await expect(page.getByText('Delete my entry')).toBeVisible()
+  })
+
+  test('form fields use at least 16px text so iPhones do not zoom in', async ({ page }) => {
+    for (const size of await fieldSizes(page)) expect(size).toBeGreaterThanOrEqual(16)
+    // Zooming stays allowed.
+    await page.goto('/')
+    const viewport = await page.locator('meta[name=viewport]').getAttribute('content')
+    expect(viewport).not.toMatch(/maximum-scale|user-scalable/)
+  })
+})
+
+test.describe('phone held sideways (wider than 768px, touch)', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true })
+
+  test('form fields still use at least 16px text', async ({ page }) => {
+    for (const size of await fieldSizes(page)) expect(size).toBeGreaterThanOrEqual(16)
+  })
+})
+
+test.describe('desktop with a mouse', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('form fields use 14px text', async ({ page }) => {
+    for (const size of await fieldSizes(page)) expect(size).toBe(14)
   })
 })

@@ -13,6 +13,11 @@
    room. Phones scroll anyway, so they're left out (width >= 48rem is "md"). */
 @custom-variant short (@media (width >= 48rem) and (height < 56rem));
 
+/* "mouse:text-sm" applies text-sm only for a wide window driven by a mouse or
+   trackpad. Touch screens (phones, held sideways too, and iPads) don't match,
+   so fields there stay at 16px and iPhones don't zoom in on a tapped field. */
+@custom-variant mouse (@media (width >= 48rem) and (pointer: fine));
+
 /* Our design tokens. Each one becomes classes: --color-ink gives text-ink,
    bg-ink, border-ink and so on. Monochrome: ink on paper, dim for quiet
    text, line for rules and borders, panel for windows. */
