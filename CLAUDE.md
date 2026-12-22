@@ -50,13 +50,13 @@ Set RUN_ID to that run and REASON to a short public explanation.
 
 ```sh
 repo=andrewshowers/hello-showers-dev
-gh run view "$RUN_ID" -R "$repo"
+gh run view "$RUN_ID" -R "$repo" --json headSha,status,jobs
 gh api "repos/$repo/commits/main" --jq .sha
-path="repos/$repo/actions/runs/$RUN_ID"
-gh api "$path/pending_deployments"
-gh api -X POST "$path/pending_deployments" -F 'environment_ids[]=31794927433' \
+run_api="repos/$repo/actions/runs/$RUN_ID"
+gh api "$run_api/pending_deployments"
+gh api -X POST "$run_api/pending_deployments" -F 'environment_ids[]=31794927433' \
   -f state=approved -f comment="$REASON"
-gh api "$path/approvals"
+gh api "$run_api/approvals"
 gh run watch "$RUN_ID" -R "$repo" --exit-status
 ```
 
