@@ -32,6 +32,29 @@ async function checkAccessibility(page: Page) {
   expect(violations.map(v => [v.id, v.nodes.map(node => node.target)])).toEqual([])
 }
 
+test('the effects choice is remembered and the rack file is skipped when off', async ({ page }) => {
+  const rackRequests: string[] = []
+  page.on('request', req => { if (req.url().includes('RackScene')) rackRequests.push(req.url()) })
+  const effects = page.getByRole('button', { name: 'Effects' })
+
+  // A first visit starts with effects on.
+  await page.goto('/')
+  await expect(effects).toHaveAttribute('aria-pressed', 'true')
+
+  // Off, reload: still off, and the rack was never requested.
+  await effects.click()
+  await expect(effects).toHaveAttribute('aria-pressed', 'false')
+  rackRequests.length = 0
+  await page.reload()
+  await expect(effects).toHaveAttribute('aria-pressed', 'false')
+  expect(rackRequests).toEqual([])
+
+  // On, reload: still on.
+  await effects.click()
+  await page.reload()
+  await expect(effects).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('keyboard navigation works with reduced motion and effects off', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')

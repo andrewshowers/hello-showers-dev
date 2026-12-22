@@ -25,6 +25,24 @@ import { findSection, sections } from './sections'
 // the text of the page appears first, and phones fetch it only on request.
 const RackScene = lazy(() => import('./RackScene').then((m) => ({ default: m.RackScene })))
 
+// The visitor's effects choice is remembered in localStorage. A first visit
+// (nothing saved) starts with effects on, and blocked storage still works.
+const EFFECTS_KEY = 'effects'
+function loadEffects() {
+  try {
+    return localStorage.getItem(EFFECTS_KEY) !== 'off'
+  } catch {
+    return true // Storage is optional.
+  }
+}
+function saveEffects(on: boolean) {
+  try {
+    localStorage.setItem(EFFECTS_KEY, on ? 'on' : 'off')
+  } catch {
+    // Storage is optional.
+  }
+}
+
 export function Home() {
   // The parts of the URL: /<section>/<item>. "*" is set when the URL is
   // longer than that (App.tsx's catch-all route).
@@ -40,7 +58,7 @@ export function Home() {
   const navigate = useNavigate()
   const reducedMotion = usePrefersReducedMotion()
   const isPhone = useMediaQuery(PHONE)
-  const [effects, setEffects] = useState(true)
+  const [effects, setEffects] = useState(loadEffects)
   // The rack's look, changed from the guide's "Experiment" panel.
   const [options, setOptions] = useState(defaultRack)
   // Which step of "How the rack works" is shown (0-2). null: guide closed.
@@ -61,6 +79,8 @@ export function Home() {
     if (help) setHelp(null)
     else if (sectionId) navigate(itemId ? sectionPath : '/')
   }
+  // Remember the choice whenever it changes.
+  useEffect(() => saveEffects(effects), [effects])
   const toggleEffects = () => {
     setEffects((on) => !on)
     setStage(null)
