@@ -11,10 +11,18 @@ export default defineConfig({
 		// purpose, not automatically.
 		compatibilityDate: "2026-12-13",
 		// No server code yet: Cloudflare serves the built files directly.
-		// single-page-application: unknown paths return index.html, so React
-		// handles routes like /projects instead of Cloudflare answering 404.
+		// The build writes one HTML file per address (vite/pageHtml.ts).
 		assets: {
-			notFoundHandling: "single-page-application",
+			// auto-trailing-slash (Cloudflare's default, written out here):
+			// /projects/homelab is served projects/homelab.html as it is, with
+			// no redirect to /projects/homelab/. Keep the files named that way
+			// (not projects/homelab/index.html): likes and sign-in return to
+			// the address without the slash.
+			htmlHandling: "auto-trailing-slash",
+			// 404-page: an address with no file gets 404.html and a 404
+			// status. 404.html is the same React app, which shows "No device
+			// found", and tells search engines not to list the address.
+			notFoundHandling: "404-page",
 		},
 	},
 });

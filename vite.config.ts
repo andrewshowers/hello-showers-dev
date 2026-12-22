@@ -2,6 +2,7 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { pageHtml } from './vite/pageHtml.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -9,7 +10,13 @@ export default defineConfig({
   // so what you test locally matches what gets deployed.
   // tailwindcss() turns the Tailwind classes we use into CSS.
   // Concurrent agent runs do not need a shared debugger port.
-  plugins: [react(), tailwindcss(), cloudflare({ inspectorPort: process.env.AGENT_PORT_BASE ? false : undefined })],
+  // pageHtml() writes an HTML file per address, for link previews (see vite/pageHtml.ts).
+  plugins: [
+    react(),
+    tailwindcss(),
+    cloudflare({ inspectorPort: process.env.AGENT_PORT_BASE ? false : undefined }),
+    pageHtml(),
+  ],
   build: {
     // Vite warns about files over 500 kB. The rack's file (three.js) is about
     // 550 kB on purpose: it loads on its own, after the page, and not on

@@ -1,3 +1,6 @@
 # Tells search engines and other crawlers which pages they may visit. This one allows everything.
 User-agent: *
 Allow: /
+
+# Every address on the site, written by the build (vite/pageHtml.ts).
+Sitemap: https://hello.showers.dev/sitemap.xml
