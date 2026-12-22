@@ -109,7 +109,7 @@ export default function Guestbook() {
             <button type="button" className={button} onClick={refresh}>Retry loading entries</button>
           </div>
         ) : entries === undefined ? (
-          <p role="status" className="text-dim">Loading entries…</p>
+          <p role={notice ? undefined : "status"} className="text-dim">Loading entries…</p>
         ) : entries.length === 0 ? (
           <p className="text-dim">Nobody yet. Be the first.</p>
         ) : (

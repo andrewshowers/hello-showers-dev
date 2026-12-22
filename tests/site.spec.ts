@@ -476,12 +476,52 @@ test.describe('phone', () => {
     await expect(page.getByText('Sign out')).toHaveCount(0)
   })
 
-  test('the guestbook shows a saved entry', async ({ page }) => {
+  test('the guestbook waits for entries and recovers from load and save errors', async ({ page }) => {
+    const message = page.getByRole('textbox', { name: 'Message' })
+    const retry = page.getByText('Retry loading entries')
+    const sign = page.getByText('Sign the guestbook', { exact: true })
+    const log = page.getByRole('heading', { name: /Visitor log/ })
     await page.goto('/guestbook')
     await signIn(page)
-    await page.getByRole('textbox', { name: 'Message' }).fill('Hello from the test')
-    await page.getByText('Sign the guestbook', { exact: true }).click()
+    await message.fill('Hello from the test')
+
+    await page.evaluate(() => sessionStorage.setItem('offline', 'guestbook'))
+    await sign.click()
+    await expect(page.getByRole('alert')).toHaveText("Couldn't save your entry. Try again.")
+    await expect(retry).toHaveCount(0)
+    await expect(message).toHaveValue('Hello from the test')
+
+    await page.evaluate(() => sessionStorage.removeItem('offline'))
+    await sign.click()
+    await expect(page.getByRole('status')).toHaveText('Entry saved.')
+    await expect(log).toBeFocused()
     await expect(page.getByText('Delete my entry')).toBeVisible()
+
+    // Reopen without reloading the page so the test database keeps the entry.
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.evaluate(() => sessionStorage.setItem('offline', 'guestbook'))
+    await page.getByRole('link', { name: /Guestbook/ }).click()
+    await expect(retry).toBeVisible()
+    await expect(page.getByText('Sign out')).toBeVisible()
+    await expect(message).toHaveCount(0)
+    await expect(sign).toHaveCount(0)
+
+    await page.evaluate(() => sessionStorage.removeItem('offline'))
+    await retry.click()
+    await expect(message).toHaveValue('Hello from the test')
+    await message.fill('Revised')
+    await page.getByText('Save changes').click()
+    await expect(page.getByRole('status')).toHaveText('Entry saved.')
+    await expect(page.getByRole('listitem').filter({ hasText: 'Revised' })).toBeVisible()
+    await expect(log).toBeFocused()
+
+    page.once('dialog', dialog => dialog.accept())
+    await page.getByText('Delete my entry').click()
+    await expect(page.getByRole('status')).toHaveText('Entry deleted.')
+    await expect(log).toBeFocused()
+    await expect(message).toHaveValue('')
+    await expect(sign).toBeVisible()
   })
 
   test('form fields use at least 16px text so iPhones do not zoom in', async ({ page }) => {
