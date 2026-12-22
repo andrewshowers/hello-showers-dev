@@ -10,3 +10,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), display-capture=(), payment=(), usb=(), clipboard-write=(self)
+
+# Vite adds one cache rule below for each file it builds in /assets/.
+# Its name changes when its contents change, so a browser can reuse it for
+# a year. A wildcard would also cache index.html for missing file names.

@@ -1,20 +1,38 @@
+import { appendFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { pageHtml } from './vite/pageHtml.ts'
+
+// Vite has copied public/_headers and knows the final names, including hashes.
+// Add rules to the built copy only. HTML and files copied from public/ keep
+// Cloudflare's default of checking for changes on each visit.
+function cacheHashedFiles(): Plugin {
+  return {
+    name: 'cache-hashed-files',
+    writeBundle({ dir }, bundle) {
+      if (!dir) return
+      const rules = Object.keys(bundle)
+        .filter(name => name.startsWith('assets/'))
+        .map(name => `/${name}\n  Cache-Control: public, max-age=31536000, immutable\n`)
+      appendFileSync(join(dir, '_headers'), rules.join('\n'))
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
-  // cloudflare() runs the site in Cloudflare's own runtime during `pnpm run dev`,
-  // so what you test locally matches what gets deployed.
-  // tailwindcss() turns the Tailwind classes we use into CSS.
-  // Concurrent agent runs do not need a shared debugger port.
-  // pageHtml() writes an HTML file per address, for link previews (see vite/pageHtml.ts).
   plugins: [
     react(),
+    // tailwindcss() turns the Tailwind classes we use into CSS.
     tailwindcss(),
+    // Run the site in Cloudflare's own runtime during `pnpm run dev`, so what
+    // you test locally matches what gets deployed.
+    // Concurrent agent runs do not need a shared debugger port.
     cloudflare({ inspectorPort: process.env.AGENT_PORT_BASE ? false : undefined }),
+    cacheHashedFiles(),
     pageHtml(),
   ],
   build: {
