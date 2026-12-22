@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { GuideFormats } from './GuideFormats'
 import { CopyAnchor } from './GuideHeading'
-import { chapterIds, chapterLabel, chapterMarkdown, guideDate, guideId, ReaderMode, readerPath } from './guide'
+import { chapterIds, chapterLabel, chapterMarkdown, guideDate, guideId, ReaderMode, readerPath, readerTitle } from './guide'
 import './reader.css'
 
 export function GuideReader({ chapters }: { chapters: { label: string; title: string; body: ReactNode }[] }) {
@@ -18,7 +18,7 @@ export function GuideReader({ chapters }: { chapters: { label: string; title: st
   return (
     <ReaderMode.Provider value={true}>
         <main className="guide-reader">
-          <title>How I work with AI · Reader view</title>
+          <title>{readerTitle}</title>
           <header>
             <a href={'/projects/' + guideId + hash}>← Interactive guide</a>
             <GuideFormats article={article} reading />

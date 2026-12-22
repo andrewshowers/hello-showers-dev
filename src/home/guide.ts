@@ -4,6 +4,7 @@ import { createContext } from 'react'
 // the database, which is what visitors like.
 export const guideId = 'agent-workflow'
 export const readerPath = '/projects/' + guideId + '/read'
+export const readerTitle = 'How I work with AI · Reader view'
 export const chapterIds = ['overview', 'workflow', 'decisions', 'architecture', 'limitations']
 export const guideDate = '19 December 2026'
 

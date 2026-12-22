@@ -12,6 +12,7 @@ import { AnimatePresence, MotionConfig } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { site } from '../content/site'
+import { pageTitle } from '../pages'
 import { Console } from './Console'
 import { defaultRack } from './rackOptions'
 import { MobileUnit, RackGuide } from './RackGuide'
@@ -179,7 +180,7 @@ export function Home() {
         }}
       >
         <title>
-          {lost ? `Not found · ${site.name}` : top ? `${top.title} · ${site.name}` : site.name}
+          {pageTitle(lost ? 'Not found' : top?.title)}
         </title>
 
         {/* inert: while a window covers the page, the page behind it can't be

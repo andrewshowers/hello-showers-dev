@@ -3,6 +3,10 @@
 
 export const site = {
   name: 'Andrew Showers',
+  // The site's own address, for link previews and the sitemap.
+  url: 'https://hello.showers.dev',
+  // The home page's description in search results and link previews.
+  description: 'Andrew Showers: projects and writing.',
   // The home page's headline: the first thing anyone reads.
   headline: "Hi, I'm Andrew.",
   // The paragraph under it.

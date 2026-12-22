@@ -40,6 +40,8 @@ export type Item = {
   article?: boolean
   id: string
   title: string
+  // A sentence or two for search results and link previews (see pages.ts).
+  description: string
   body: () => ReactNode
 }
 
@@ -110,6 +112,7 @@ export const sections: Section[] = [
     items: projects.map((project) => ({
       id: project.id,
       title: project.name,
+      description: project.summary,
       // The guide gets a wider reading window (see Window.tsx).
       article: project.id === guideId,
       body: () => <ProjectDetail project={project} />,
@@ -153,6 +156,7 @@ export const sections: Section[] = [
     items: posts.map((post) => ({
       id: post.id,
       title: post.title,
+      description: post.description,
       body: () => (
         <>
           <p className="flex justify-between text-xs text-dim">
