@@ -5,7 +5,7 @@
 // supabase/migrations). This file only shows the right buttons; if it showed
 // the wrong ones, the database would still refuse.
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { button, field, suggestedName, useSession } from './session'
@@ -30,26 +30,37 @@ export default function Guestbook() {
   const [entries, setEntries] = useState<Entry[] | undefined>(undefined)
   const [error, setError] = useState('')
 
-  // Load the entries again, after saving or deleting.
-  const load = async () => {
-    const { data, error } = await supabase
-      .from('guestbook')
-      .select('id, user_id, name, message, created_at, updated_at')
-      .order('created_at', { ascending: false })
-    if (error) setError(`Couldn't load the guestbook: ${error.message}`)
-    else setEntries(data)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [notice, setNotice] = useState('')
+  const logHeading = useRef<HTMLHeadingElement>(null)
+
+  const refresh = () => {
+    // The old entries may point to the wrong form after a save or deletion.
+    setEntries(undefined)
+    setLoadFailed(false)
+    setRevision((n) => n + 1)
+    // This heading stays in place when the form or retry button disappears.
+    logHeading.current?.focus()
   }
-  // Load the entries when the window opens.
+
   useEffect(() => {
+    let current = true
     supabase
       .from('guestbook')
       .select('id, user_id, name, message, created_at, updated_at')
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
-        if (error) setError(`Couldn't load the guestbook: ${error.message}`)
-        else setEntries(data)
+        if (!current) return
+        if (error) {
+          if (import.meta.env.DEV) console.error(error)
+          setLoadFailed(true)
+        } else setEntries(data)
       })
-  }, [])
+    return () => {
+      current = false
+    }
+  }, [revision])
 
   const userId = session?.user.id
   const mine = entries?.find((entry) => entry.user_id === userId)
@@ -70,26 +81,35 @@ export default function Guestbook() {
       )}
 
       {session === undefined ? null : session ? (
-        <EntryForm
-          key={mine?.id ?? 'new'}
-          session={session}
-          mine={mine}
-          onSaved={load}
-          onError={setError}
-        />
+        <>
+          <SignedInAs session={session} />
+          {entries && (
+            <EntryForm
+              key={session.user.id}
+              session={session}
+              mine={mine}
+              onSaved={(message) => { setNotice(message); refresh() }}
+              onError={setError}
+              onStart={() => { setNotice(''); setError('') }}
+            />
+          )}
+        </>
       ) : (
         <SignIn onError={setError} />
       )}
 
+      <span role="status" className="sr-only">{notice}</span>
       <section aria-labelledby="guestbook-entries">
-        <h3 id="guestbook-entries">
+        <h3 id="guestbook-entries" ref={logHeading} tabIndex={-1}>
           Visitor log{entries ? ` (${entries.length})` : ''}
         </h3>
-        {entries === undefined ? (
-          // If loading failed, offer to try again instead of "Loading…" forever.
-          error ? (
-            <button className={button} onClick={() => { setError(''); void load() }}>Retry loading entries</button>
-          ) : <p role="status" className="text-dim">Loading entries…</p>
+        {loadFailed ? (
+          <div role="alert">
+            Couldn't load the guestbook.{' '}
+            <button type="button" className={button} onClick={refresh}>Retry loading entries</button>
+          </div>
+        ) : entries === undefined ? (
+          <p role="status" className="text-dim">Loading entries…</p>
         ) : entries.length === 0 ? (
           <p className="text-dim">Nobody yet. Be the first.</p>
         ) : (
@@ -100,7 +120,7 @@ export default function Guestbook() {
                   <span className="font-medium"><span aria-hidden="true" className="text-dim">&gt; </span>{entry.name}</span>
                   <span className="text-dim">
                     {/* The date only, as YYYY-MM-DD. */}
-                    {entry.created_at.slice(0, 10)}
+                    <time dateTime={entry.created_at}>{entry.created_at.slice(0, 10)}</time>
                     {entry.updated_at && ' (edited)'}
                   </span>
                 </p>
@@ -119,12 +139,14 @@ export default function Guestbook() {
 function EntryForm({
   session,
   mine,
+  onStart,
   onSaved,
   onError,
 }: {
   session: Session
   mine: Entry | undefined
-  onSaved: () => Promise<void>
+  onStart: () => void
+  onSaved: (message: string) => void
   onError: (message: string) => void
 }) {
   const [name, setName] = useState(mine?.name ?? suggestedName(session))
@@ -134,33 +156,38 @@ function EntryForm({
   const save = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
-    onError('')
+    onStart()
     const values = { name: name.trim(), message: message.trim() }
     // New entry: insert. The database fills in who wrote it.
     // Existing one: update it. The rules only let you change your own.
     const { error } = mine
       ? await supabase.from('guestbook').update(values).eq('id', mine.id)
       : await supabase.from('guestbook').insert(values)
-    if (error) onError(`Couldn't save: ${error.message}`)
-    else await onSaved()
     setBusy(false)
+    if (error) {
+      if (import.meta.env.DEV) console.error(error)
+      return onError("Couldn't save your entry. Try again.")
+    }
+    onSaved('Entry saved.')
   }
 
   const remove = async () => {
     if (!mine || !window.confirm('Delete your guestbook entry?')) return
     setBusy(true)
-    onError('')
+    onStart()
     const { error } = await supabase.from('guestbook').delete().eq('id', mine.id)
-    if (error) onError(`Couldn't delete: ${error.message}`)
-    else await onSaved()
     setBusy(false)
+    if (error) {
+      if (import.meta.env.DEV) console.error(error)
+      return onError("Couldn't delete your entry. Try again.")
+    }
+    onSaved('Entry deleted.')
   }
 
   const blank = name.trim() === '' || message.trim() === ''
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <SignedInAs session={session} />
       <label className="block">
         <span className="mb-1 block text-[11px] tracking-[0.12em] text-dim uppercase">Name</span>
         <input
