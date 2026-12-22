@@ -11,14 +11,21 @@
 // is still the same React app: only the <head> differs.
 //
 // It also writes 404.html (for addresses nothing lives at) and sitemap.xml.
-import { runnerImport, type Plugin } from 'vite'
+//
+// `npm run dev` has none of these files, so there every page address gets
+// index.html (see devFallback below).
+import { runnerImport, type Connect, type Plugin } from 'vite'
 
 // The shape of src/pages.ts. (That file is part of the app, so this config
 // can't import its types directly; runnerImport loads it at build time.)
 type Page = { path: string; title: string; description: string }
 type PagesModule = { pages: Page[]; notFound: Page; siteUrl: string }
 
-export function pageHtml(): Plugin {
+export function pageHtml(): Plugin[] {
+  return [writePages(), devFallback()]
+}
+
+function writePages(): Plugin {
   return {
     name: 'page-html',
     // Only when building, and only the files sent to the browser.
@@ -67,6 +74,31 @@ export function pageHtml(): Plugin {
           '</urlset>',
           '',
         ].join('\n'),
+      })
+    },
+  }
+}
+
+// In development, answer a page address (like /projects/homelab) with
+// index.html, and let React show the page. Without this, the 404-page setting
+// in cloudflare.config.ts would answer 404: the per-page files only exist
+// after a build.
+function devFallback(): Plugin {
+  return {
+    name: 'page-html:dev',
+    apply: 'serve',
+    // Before the Cloudflare plugin, which would otherwise answer first.
+    enforce: 'pre',
+    configureServer(server) {
+      server.middlewares.use((req: Connect.IncomingMessage, _res, next) => {
+        const path = req.url?.split('?')[0] ?? ''
+        // A browser opening a page: not a script, image or Vite's own files.
+        const isPage = req.method === 'GET' && req.headers.accept?.includes('text/html')
+          && !path.includes('.') && !path.startsWith('/@') && !path.startsWith('/cdn-cgi/')
+        // The Cloudflare plugin reads originalUrl, so change both. The
+        // browser still shows the address it asked for.
+        if (isPage && path !== '/') req.url = req.originalUrl = '/'
+        next()
       })
     },
   }
