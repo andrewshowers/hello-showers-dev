@@ -1,0 +1,12 @@
+# Cloudflare applies these headers to every page and file.
+# The browser can load scripts, styles, images and fonts from this site.
+# Only sign-in and data requests need another site (see src/lib/supabase.ts).
+# Block other pages from framing this one and <base> tags from changing links.
+# nosniff stops the browser from guessing a file's type. no-referrer keeps
+# the page address private when following a link.
+# Turn off unused features but keep clipboard writing for Copy link.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://mluvcaqjphtgvqnzttob.supabase.co; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), display-capture=(), payment=(), usb=(), clipboard-write=(self)

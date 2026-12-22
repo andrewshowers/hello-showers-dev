@@ -18,6 +18,9 @@ export default defineConfig({
     pageHtml(),
   ],
   build: {
+    // Keep even small fonts in their own files so the security policy can
+    // allow fonts from this site without also allowing data: URLs.
+    assetsInlineLimit: 0,
     // Vite warns about files over 500 kB. The rack's file (three.js) is about
     // 550 kB on purpose: it loads on its own, after the page, and not on
     // phones. Warn only above that, so a new big file still gets noticed.
