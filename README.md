@@ -243,16 +243,20 @@ It's the same idea as the guestbook, with a few new rules worth reading in
   is not intentional").
 - **Comments go on posts only.** Even if I added a comment button to a
   project window, the database would still say no.
+- **Each account can post five comments in any ten minutes.** The
+  [limit](supabase/migrations/20261222025000_comment_rate_limit.sql) applies
+  across posts. The database keeps the last five posting times in a private
+  table, so deleting a comment doesn't free up a spot. Edits don't count.
 - **Comments show up straight away.** Like the guestbook, there's no approval
   queue. If something nasty shows up, I'll probably never see it, but if
   I do, I'll cry, get upset, and then delete it.
 
-Before each deploy, 42 [pgTAP tests](supabase/tests/) check the database
+Before each deploy, 55 [pgTAP tests](supabase/tests/) check the database
 rules for the guestbook, likes, and comments. A [separate
 check](scripts/check-items.mjs) compares the IDs and kinds of posts and
 projects with the local database.
 
-All 42 database tests could pass and my website could still be completely
+All 55 database tests could pass and my website could still be completely
 broken. To avoid this, there are [browser tests](tests/site.spec.ts) that
 actually open the site, click buttons, fill out forms, and make sure things
 happen the way they're supposed to.
