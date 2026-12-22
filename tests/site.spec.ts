@@ -622,6 +622,29 @@ test.describe('phone', () => {
     await expect(page.getByText('No comments yet.')).toBeVisible()
   })
 
+  test('the comment limit explains the wait and keeps the draft for a retry', async ({ page }) => {
+    await page.goto(post)
+    await signIn(page)
+    await page.evaluate(() => sessionStorage.setItem('commentLimit', 'true'))
+    const name = page.getByRole('textbox', { name: 'Name' })
+    const comment = page.getByRole('textbox', { name: 'Comment' })
+    const submit = page.getByRole('button', { name: 'Post comment' })
+    await name.fill('Sam')
+    await comment.fill('Thanks for the walkthrough!')
+    await submit.click()
+    const alert = page.getByRole('alert')
+    await expect(alert).toContainText('5 comments in the last 10 minutes')
+    await expect(alert).toBeInViewport()
+    await expect(name).toHaveValue('Sam')
+    await expect(comment).toHaveValue('Thanks for the walkthrough!')
+
+    await page.evaluate(() => sessionStorage.removeItem('commentLimit'))
+    await submit.click()
+    await expect(alert).toHaveCount(0)
+    await expect(comment).toHaveValue('')
+    await expect(page.getByText('Thanks for the walkthrough!', { exact: true })).toBeVisible()
+  })
+
   test('project likes retry, toggle and sign out', async ({ page }) => {
     await page.goto('/projects/homelab')
     const like = page.getByRole('button', { name: 'Like 0 total' })

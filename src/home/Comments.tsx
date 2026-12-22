@@ -1,8 +1,7 @@
-// Comments on a post. Anyone can read them; sign in to write as many as you
-// like, and edit or delete your own.
+// Comments on a post. Anyone can read them. Sign in to write a comment
+// and edit or delete your own.
 //
-// The rules are in the database (supabase/migrations/*_likes_and_comments.sql):
-// comments only go on posts, and you can only change your own.
+// The database enforces the posting limit across all posts.
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
@@ -225,10 +224,12 @@ function CommentForm({
   const [name, setName] = useState(editing?.name ?? suggestedName(session))
   const [message, setMessage] = useState(editing?.message ?? '')
   const [busy, setBusy] = useState(false)
+  const [rateLimited, setRateLimited] = useState(false)
 
   const save = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
+    setRateLimited(false)
     onError('')
     const values = { name: name.trim(), message: message.trim() }
     // New comment: say which post it's on. The database fills in who wrote it.
@@ -237,6 +238,8 @@ function CommentForm({
       : await supabase.from('comments').insert({ ...values, item_id: itemId })
     setBusy(false)
     if (error) {
+      // Keep the draft and show the limit beside the form, even on long threads.
+      if (error.code === 'PT429') return setRateLimited(true)
       if (import.meta.env.DEV) console.error(error)
       return onError("Couldn't save your comment. Try again.")
     }
@@ -276,6 +279,11 @@ function CommentForm({
           onChange={(event) => setMessage(event.target.value)}
         />
       </label>
+      {rateLimited && (
+        <p role="alert" className="border border-line px-2 py-1.5">
+          You’ve posted 5 comments in the last 10 minutes. Please wait a few minutes and try again.
+        </p>
+      )}
       <div className="flex gap-3">
         <button type="submit" className={button} disabled={busy || blank}>
           {editing ? 'Save changes' : 'Post comment'}

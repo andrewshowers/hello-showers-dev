@@ -42,6 +42,9 @@ export const supabase = {
         if (sessionStorage.getItem('offline') === table) return done({ error: { message: 'Offline' } })
         const matches = rows.filter(row => filters.every(test => test(row)))
         if (action === 'insert') {
+          if (table === 'comments' && sessionStorage.getItem('commentLimit')) {
+            return done({ error: { code: 'PT429' } })
+          }
           rows.push({ ...values, id: rows.length + 1, user_id: session.user.id, created_at: new Date().toISOString() })
         }
         if (action === 'update') matches.forEach(row => Object.assign(row, values))
