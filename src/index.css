@@ -20,6 +20,8 @@
   --color-ink: #e9e9e6;
   --color-dim: #8a8a86;
   --color-line: #3a3a38;
+  /* Borders that show where a form field is: 3:1 or better against paper and panel. */
+  --color-field: #6e6e6a;
   --color-paper: #0e0e0d;
   --color-panel: #151514;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;

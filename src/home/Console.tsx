@@ -28,7 +28,7 @@ export function Console({ close }: { close: () => void }) {
       <p role="status" className="whitespace-pre-wrap text-dim">{output}</p>
       <label className="flex gap-2">
         &gt;
-        <input name="command" autoComplete="off" aria-label="Site command" className="min-w-0 grow" />
+        <input name="command" autoComplete="off" aria-label="Site command" className="min-w-0 grow text-base md:text-sm" />
       </label>
     </form>
   )

@@ -11,8 +11,10 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 
 // Tailwind classes for form fields and buttons, shared by the forms.
+// Fields use 16px text on phones, so iPhones don't zoom in on a tapped field,
+// and 14px from md up. Their border is --color-field, which is easy to see.
 export const field =
-  'w-full border border-line bg-paper px-2 py-1.5 text-ink placeholder:text-dim focus-visible:outline-offset-0'
+  'w-full border border-field bg-paper px-2 py-1.5 text-base text-ink md:text-sm placeholder:text-dim focus-visible:outline-offset-0'
 export const button =
   'border border-line px-3 py-1 hover:bg-ink hover:text-paper disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-inherit'
 

@@ -109,7 +109,7 @@ export function ProjectGuide({ project, chapters, sources }: GuideProps) {
           <div className="flex items-center gap-3 px-4 text-xs md:hidden">
             <label className="flex min-w-0 grow items-center gap-3">
               <span className="shrink-0 text-dim">Jump to</span>
-              <select className="h-12 min-w-0 flex-1 bg-panel text-sm" value={current}
+              <select className="h-12 min-w-0 flex-1 bg-panel text-base" value={current}
                 onChange={event => {
                   const value = event.target.value
                   if (value.startsWith('#')) navigate(value)
