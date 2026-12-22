@@ -74,6 +74,55 @@ test('keyboard navigation works with reduced motion and effects off', async ({ p
   await checkAccessibility(page)
 })
 
+// Issue #33: the single-key shortcuts can be turned off, and that's remembered.
+test('the single-key shortcuts can be turned off and on again', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click()
+  const shortcuts = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+  const toggle = shortcuts.getByRole('switch', { name: 'Single-key shortcuts' })
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  await checkAccessibility(page)
+
+  // Esc still closes the window; ?, 1-5 and "help" now do nothing.
+  await page.keyboard.press('Escape')
+  await expect(shortcuts).toHaveCount(0)
+  await page.keyboard.press('?')
+  await page.keyboard.press('3')
+  await page.keyboard.type('help')
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // Remembered after a reload; the [?] button still opens the window.
+  await page.reload()
+  await page.keyboard.press('3')
+  await expect(page).toHaveURL('/')
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('?')
+  await expect(shortcuts).toHaveCount(0)
+  await page.keyboard.press('3')
+  await expect(page).toHaveURL('/projects')
+})
+
+test('the shortcuts switch works when storage is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked') } })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click()
+  const toggle = page.getByRole('switch', { name: 'Single-key shortcuts' })
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('3')
+  await expect(page).toHaveURL('/')
+})
+
 // Effects on and off: the intro must stay where it is (issue #16).
 async function introStaysPut(page: Page) {
   await page.goto('/')
