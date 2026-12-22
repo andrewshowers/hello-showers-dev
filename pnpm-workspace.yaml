@@ -1,0 +1,14 @@
+# pnpm settings for this repo.
+
+# Packages that may run a script when they're installed. pnpm runs none
+# by default, and `pnpm install` stops with an error if a new dependency
+# wants to run one that isn't listed here (true allows it, false skips it).
+#   workerd: checks that Cloudflare's local runtime (used by `pnpm run dev`)
+#   was installed for this computer, and downloads it if not.
+allowBuilds:
+  workerd: true
+
+# Don't install a version until it has been published for 3 days
+# (4,320 minutes), so a bad release has time to be caught and pulled.
+# pnpm 12's default is 1 day.
+minimumReleaseAge: 4320
