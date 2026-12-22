@@ -26,6 +26,7 @@ Cloudflare and AI tools. Write code and comments a beginner can follow.
   block of 100 free ports and set the base to its first port.
 - `pnpm run test:browser` uses `PORT`, then `AGENT_PORT_BASE`, then 5198.
   If `PORT` is already set, keep it at the base or unset it.
+  `pnpm run test:built` (the built site on `vite preview`) uses that port + 1.
 - `pnpm run test:db`, `pnpm run db:stop` and local data exports use
   `scripts/local-db.sh`. It sets `SUPABASE_PROJECT_ID` to
   `hello-showers-dev-<base>` and the Supabase port variables to offsets

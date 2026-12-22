@@ -78,6 +78,7 @@ pnpm run test:browser
 | `pnpm run lint` | Checks the code for common mistakes |
 | `pnpm run deploy` | Deploys to Cloudflare from your computer (normally GitHub does this) |
 | `pnpm run test:browser` | Opens the site in Chromium and checks navigation, accessibility, the guestbook, likes, and comments |
+| `pnpm run test:built` | Builds the site, serves it the way Cloudflare does, and checks each address's link preview, the sitemap and the 404 page |
 | `pnpm run test:db` | Tests the database rules in a throwaway copy of the database (needs [Docker](https://docs.docker.com/get-docker/)) |
 | `pnpm run db:stop` | Stops the local database and keeps its data for next time |
 
@@ -94,9 +95,14 @@ It calls those same checks first. Once they pass, a separate job runs
 `pnpm exec cf deploy` to build and upload the Worker named `hello-showers-dev`.
 
 How the Worker runs is set in [`cloudflare.config.ts`](cloudflare.config.ts).
-The one setting worth knowing: unknown paths like `/projects/homelab` get
-`index.html`, so React can show the right window instead of Cloudflare
-answering with a 404.
+There's no server code: Cloudflare sends the built files as they are. The
+build writes one HTML file per address (`/projects/homelab` gets
+`projects/homelab.html`), each with that page's title and description, so a
+shared link previews as the page it points to. [`src/pages.ts`](src/pages.ts)
+lists the addresses, from the same content the site shows, and
+[`vite/pageHtml.ts`](vite/pageHtml.ts) writes the files and `sitemap.xml`. Any
+other address gets `404.html`: the same React app, which says nothing lives
+there, and asks search engines not to list it.
 
 The workflow needs two things in the GitHub repo, under Settings → Secrets
 and variables → Actions:
