@@ -42,7 +42,7 @@ function writePages(): Plugin {
       // the way the app is compiled, then runs it here in Node.
       const { module } = await runnerImport<PagesModule>('/src/pages.ts', {
         configFile: false,
-        root: process.cwd(),
+        root: this.environment.config.root,
         logLevel: 'error',
       })
       const { pages, notFound, siteUrl } = module
