@@ -8,6 +8,8 @@ const baseURL = `http://127.0.0.1:${port}`
 
 export default defineConfig({
   testDir: './tests',
+  // tests/built checks the built site instead (playwright.built.config.ts).
+  testIgnore: 'built/**',
   use: { baseURL, serviceWorkers: 'block' },
   webServer: {
     command: `pnpm run dev --host 127.0.0.1 --port ${port} --strictPort`,
