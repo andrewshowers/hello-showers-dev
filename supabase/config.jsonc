@@ -1,7 +1,7 @@
 {
   "$schema": "https://supabase.com/schemas/config/v1.json",
   // This file only configures the throwaway local Supabase that the tests
-  // use (npm run test:db). It doesn't change the real project: those
+  // use (pnpm run test:db). It doesn't change the real project: those
   // settings live in the Supabase dashboard. Made by `supabase init`; the
   // defaults are fine.
   // For detailed configuration reference documentation, visit:

@@ -2,7 +2,7 @@
 -- a testing library for Postgres. Each line like `select ok(...)` is one test
 -- that passes or fails on its own.
 --
--- Run them with `npm run test:db` (needs Docker). That starts a throwaway
+-- Run them with `pnpm run test:db` (needs Docker). That starts a throwaway
 -- Postgres on your machine, builds it from the migrations, and runs every file
 -- in supabase/tests. GitHub Actions does the same before each deploy. They
 -- never touch the real database.

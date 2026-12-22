@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  // cloudflare() runs the site in Cloudflare's own runtime during `npm run dev`,
+  // cloudflare() runs the site in Cloudflare's own runtime during `pnpm run dev`,
   // so what you test locally matches what gets deployed.
   // tailwindcss() turns the Tailwind classes we use into CSS.
   // Concurrent agent runs do not need a shared debugger port.

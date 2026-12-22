@@ -5,7 +5,7 @@ umask 077
 cd "$(dirname "$0")/.."
 
 if [[ $# != 2 || ( $1 != local && $1 != hosted ) || $2 != /* ]]; then
-  echo "Usage: npm run export:data -- local|hosted /absolute/backup/directory" >&2
+  echo "Usage: pnpm run export:data local|hosted /absolute/backup/directory" >&2
   exit 1
 fi
 

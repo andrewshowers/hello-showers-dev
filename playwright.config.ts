@@ -10,7 +10,7 @@ export default defineConfig({
   testDir: './tests',
   use: { baseURL, serviceWorkers: 'block' },
   webServer: {
-    command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `pnpm run dev --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
   },
 })

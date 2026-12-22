@@ -43,9 +43,9 @@ To see what gets saved, try a local export from the project directory.
 On Linux you'll need Node 24, Docker, Bash, and the project's dependencies.
 
 ```sh
-npm run test:db
+pnpm run test:db
 mkdir -p "$HOME/private-backups/hello"
-npm run export:data -- local "$HOME/private-backups/hello"
+pnpm run export:data local "$HOME/private-backups/hello"
 ```
 
 Even if nobody's signed the guestbook, there's a line in the dated SQL
@@ -57,7 +57,7 @@ For the real site, I'd first check which Supabase project I've linked.
 Then I'd change one word in that last command.
 
 ```sh
-npm run export:data -- hosted "$HOME/private-backups/hello"
+pnpm run export:data hosted "$HOME/private-backups/hello"
 ```
 
 `hosted` tells the script where to read from. The file still ends up on
@@ -109,4 +109,4 @@ assume I've already set both up and have `psql` installed.
    comment and add a second one? That's a much better test than counting
    the rows.
 
-When I'm done with the local Supabase stack, I stop it with `npm run db:stop`.
+When I'm done with the local Supabase stack, I stop it with `pnpm run db:stop`.
