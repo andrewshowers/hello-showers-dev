@@ -1,6 +1,6 @@
 // The sign-in form, and the "signed in as" line with its sign-out button.
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { button, field } from './session'
@@ -32,6 +32,24 @@ export function SignIn({ onError }: { onError: (message: string) => void }) {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
 
+  // Swapping one form for the other removes the button the visitor just
+  // pressed, and the browser would drop keyboard focus back to the top of
+  // the page. So after each swap, move focus to the new form's field.
+  // The flag is only set by those buttons, so nothing moves on page load.
+  const emailField = useRef<HTMLInputElement>(null)
+  const codeField = useRef<HTMLInputElement>(null)
+  const focusAfterSwap = useRef(false)
+  useEffect(() => {
+    if (!focusAfterSwap.current) return
+    focusAfterSwap.current = false
+    if (sentTo) codeField.current?.focus()
+    else emailField.current?.focus()
+  }, [sentTo])
+
+  // Ties the "We sent a code to..." line to the code field, so a screen
+  // reader reads it out when the field gets focus.
+  const sentNoteId = useId()
+
   // GitHub: the browser leaves for GitHub and comes back with ?code=...
   const withGitHub = async () => {
     onError('')
@@ -54,7 +72,10 @@ export function SignIn({ onError }: { onError: (message: string) => void }) {
       options: { emailRedirectTo: returnTo() },
     })
     if (error) onError(`Couldn't send the email: ${error.message}`)
-    else setSentTo(address)
+    else {
+      focusAfterSwap.current = true
+      setSentTo(address)
+    }
     setBusy(false)
   }
 
@@ -73,12 +94,14 @@ export function SignIn({ onError }: { onError: (message: string) => void }) {
   if (sentTo) {
     return (
       <form onSubmit={checkCode} className="space-y-3">
-        <p>
+        <p id={sentNoteId}>
           We sent a code to {sentTo}. Type it here, or open the link in the email in this browser.
         </p>
         <label className="block">
           <span className="mb-1 block text-[11px] tracking-[0.12em] text-dim uppercase">Code</span>
           <input
+            ref={codeField}
+            aria-describedby={sentNoteId}
             className={`${field} max-w-40 tracking-[0.3em]`}
             value={code}
             required
@@ -93,7 +116,15 @@ export function SignIn({ onError }: { onError: (message: string) => void }) {
           <button type="submit" className={button} disabled={busy || code.length !== 6}>
             Sign in
           </button>
-          <button type="button" className="underline hover:text-ink" onClick={() => { setSentTo(''); setCode('') }}>
+          <button
+            type="button"
+            className="underline hover:text-ink"
+            onClick={() => {
+              focusAfterSwap.current = true
+              setSentTo('')
+              setCode('')
+            }}
+          >
             Use a different email
           </button>
         </div>
@@ -112,6 +143,7 @@ export function SignIn({ onError }: { onError: (message: string) => void }) {
             Or sign in with email
           </span>
           <input
+            ref={emailField}
             className={field}
             type="email"
             value={email}
