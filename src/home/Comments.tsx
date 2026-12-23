@@ -4,7 +4,7 @@
 // The rules are in the database (supabase/migrations/*_likes_and_comments.sql):
 // comments only go on posts, and you can only change your own.
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { button, field, signInId, suggestedName, useSession } from './session'
@@ -25,6 +25,15 @@ const MESSAGE_MAX = 1000
 
 const columns = 'id, user_id, name, message, created_at, updated_at'
 
+// The start of a comment, to tell its Edit and Delete buttons apart for
+// screen readers: "Edit comment: Hello there". The buttons only show on your
+// own comments, so the name alone wouldn't say which one.
+const SNIPPET_MAX = 40
+function snippet(message: string) {
+  const firstLine = message.trim().split('\n')[0]
+  return firstLine.length > SNIPPET_MAX ? `${firstLine.slice(0, SNIPPET_MAX).trimEnd()}…` : firstLine
+}
+
 // itemId: the post's path on the site, like 'writing/separation-of-repo-and-state'.
 export default function Comments({ itemId }: { itemId: string }) {
   const [session, signInError] = useSession()
@@ -36,6 +45,18 @@ export default function Comments({ itemId }: { itemId: string }) {
   const [revision, setRevision] = useState(0)
   const [loadFailed, setLoadFailed] = useState(false)
   const [notice, setNotice] = useState('')
+
+  // Edit, Cancel, Save changes and Delete all remove the button that was
+  // pressed, and the browser would drop keyboard focus back to the top of
+  // the page. These say where focus goes next instead. Only those buttons
+  // set them, so nothing moves on page load or when the list refreshes.
+  const heading = useRef<HTMLHeadingElement>(null)
+  // The comment whose Edit button should get focus when it's back.
+  const focusEditButton = useRef<number | null>(null)
+  const stopEditing = (comment: Comment) => {
+    focusEditButton.current = comment.id
+    setEditing(null)
+  }
 
   // Opening, retrying and refreshing after a change all use the same query.
   const refresh = () => {
@@ -75,12 +96,17 @@ export default function Comments({ itemId }: { itemId: string }) {
     if (error) {
       if (import.meta.env.DEV) console.error(error)
       setError("Couldn't delete your comment. Try again.")
-    } else saved('Comment deleted.')
+    } else {
+      // The comment is gone, so start again from the top of the comments.
+      heading.current?.focus()
+      saved('Comment deleted.')
+    }
   }
 
   return (
     <section aria-labelledby={`comments-${itemId}`} className="space-y-4">
-      <h3 id={`comments-${itemId}`}>Comments{comments ? ` (${comments.length})` : ''}</h3>
+      {/* tabIndex -1: focus can be moved here, but Tab skips it. */}
+      <h3 id={`comments-${itemId}`} ref={heading} tabIndex={-1}>Comments{comments ? ` (${comments.length})` : ''}</h3>
 
       {(error || signInError) && (
         <p role="alert" className="border border-line px-2 py-1.5">
@@ -109,8 +135,8 @@ export default function Comments({ itemId }: { itemId: string }) {
                   session={session}
                   itemId={itemId}
                   editing={comment}
-                  onDone={() => { setEditing(null); saved('Comment updated.') }}
-                  onCancel={() => setEditing(null)}
+                  onDone={() => { stopEditing(comment); saved('Comment updated.') }}
+                  onCancel={() => stopEditing(comment)}
                   onError={setError}
                 />
               ) : (
@@ -131,10 +157,28 @@ export default function Comments({ itemId }: { itemId: string }) {
                       others anyway.) */}
                   {comment.user_id === session?.user.id && (
                     <p className="mt-2 mb-0! flex gap-3 text-xs">
-                      <button type="button" className="underline hover:text-ink" onClick={() => setEditing(comment.id)}>
+                      <button
+                        type="button"
+                        className="underline hover:text-ink"
+                        aria-label={`Edit comment: ${snippet(comment.message)}`}
+                        // React calls this when the button appears. Coming
+                        // back from editing this comment, focus it.
+                        ref={(button) => {
+                          if (button && focusEditButton.current === comment.id) {
+                            focusEditButton.current = null
+                            button.focus()
+                          }
+                        }}
+                        onClick={() => setEditing(comment.id)}
+                      >
                         Edit
                       </button>
-                      <button type="button" className="underline hover:text-ink" onClick={() => remove(comment)}>
+                      <button
+                        type="button"
+                        className="underline hover:text-ink"
+                        aria-label={`Delete comment: ${snippet(comment.message)}`}
+                        onClick={() => remove(comment)}
+                      >
                         Delete
                       </button>
                     </p>
@@ -223,6 +267,8 @@ function CommentForm({
           </span>
         </span>
         <textarea
+          // Editing starts here: the Edit button that opened this form is gone.
+          autoFocus={editing !== undefined}
           className={`${field} min-h-24 resize-y`}
           value={message}
           maxLength={MESSAGE_MAX}
