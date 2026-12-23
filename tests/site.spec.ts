@@ -55,6 +55,74 @@ test('the effects choice is remembered and the rack file is skipped when off', a
   await expect(effects).toHaveAttribute('aria-pressed', 'true')
 })
 
+// A post or project opens on top of its list. Close both windows and use
+// the index to check that the rest of the page still responds.
+async function closeAndUseIndex(page: Page, list?: string) {
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  if (list) {
+    await expect(page.getByRole('dialog', { name: list })).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('region', { name: 'Index' }).getByRole('link', { name: /About/ }).click()
+  await expect(page.getByRole('dialog', { name: 'About' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+}
+
+test('a missing guestbook file leaves the index usable', async ({ page }) => {
+  await page.route('**/src/home/Guestbook.tsx*', route => route.abort())
+  await page.goto('/guestbook')
+  const guestbook = page.getByRole('dialog', { name: 'Guestbook' })
+  await expect(guestbook.getByRole('alert')).toHaveText("Couldn't load the guestbook.")
+  await expect(guestbook.getByRole('button', { name: 'Reload page' })).toBeVisible()
+  await closeAndUseIndex(page)
+})
+
+test('a missing comments file leaves the post and likes usable', async ({ page }) => {
+  await page.route('**/src/home/Comments.tsx*', route => route.abort())
+  await page.goto(post)
+  const article = page.getByRole('dialog', { name: /Separation of Repo/ })
+  await expect(article.getByRole('alert')).toHaveText("Couldn't load comments.")
+  await expect(article.getByRole('link', { name: /Read it on/ })).toBeVisible()
+  await article.getByRole('button', { name: 'Like 0 total' }).click()
+  await signIn(page)
+  await article.getByRole('button', { name: 'Like 0 total' }).click()
+  await expect(article.getByRole('button', { name: 'Liked 1 total' })).toBeVisible()
+  await closeAndUseIndex(page, 'Writing')
+})
+
+test('a missing likes file leaves comments usable and Enter reloads the page', async ({ page }) => {
+  await page.route('**/src/home/Likes.tsx*', route => route.abort(), { times: 1 })
+  await page.goto(post)
+  await expect(page.getByRole('alert')).toHaveText("Couldn't load likes.")
+  await expect(page.getByText('No comments yet.')).toBeVisible()
+  await page.getByRole('button', { name: 'Reload page' }).press('Enter')
+  await expect(page.getByRole('button', { name: 'Like 0 total' })).toBeVisible()
+  await expect(page).toHaveURL(post)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('a missing guide file leaves the project list and index usable', async ({ page }) => {
+  await page.route('**/src/content/AgentWorkflow.tsx*', route => route.abort())
+  await page.goto('/projects/agent-workflow')
+  const guide = page.getByRole('dialog', { name: 'How I work with AI' })
+  await expect(guide.getByRole('alert')).toHaveText("Couldn't load the AI guide.")
+  await expect(guide.getByRole('button', { name: 'Reload page' })).toBeVisible()
+  await closeAndUseIndex(page, 'Projects')
+})
+
+test('a missing reader file offers a link back to the same place in the guide', async ({ page }) => {
+  await page.route('**/src/content/AgentWorkflow.tsx*', route => route.abort(), { times: 1 })
+  await page.goto('/projects/agent-workflow/read#labels')
+  await expect(page.getByRole('alert')).toHaveText("Couldn't load the reader view.")
+  await expect(page.getByRole('button', { name: 'Reload page' })).toBeVisible()
+  await checkAccessibility(page)
+  await page.getByRole('link', { name: /Back to the guide/ }).press('Enter')
+  await expect(page).toHaveURL('/projects/agent-workflow#labels')
+  await expect(page.getByRole('heading', { name: 'Labels', exact: true })).toBeFocused()
+})
+
 test('keyboard navigation works with reduced motion and effects off', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
