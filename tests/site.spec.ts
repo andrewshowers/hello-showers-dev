@@ -362,6 +362,67 @@ async function fieldSizes(page: Page) {
   return sizes
 }
 
+// Buttons that remove themselves must hand keyboard focus on (issue #31).
+test('signing in by email and editing comments keep keyboard focus', async ({ page }) => {
+  await page.goto(post)
+  const email = page.getByRole('textbox', { name: 'Or sign in with email' })
+  const heading = page.getByRole('heading', { name: /^Comments/ })
+  await expect(page.getByText('No comments yet.')).toBeVisible()
+  // Nothing grabs focus when the page loads.
+  await expect(email).not.toBeFocused()
+  await expect(heading).not.toBeFocused()
+
+  // Email me a code → the code field, with the "We sent a code" line read out.
+  await email.fill('reader@example.com')
+  await page.getByRole('button', { name: 'Email me a code' }).press('Enter')
+  const code = page.getByRole('textbox', { name: 'Code', exact: true })
+  await expect(code).toBeFocused()
+  await expect(code).toHaveAccessibleDescription(/We sent a code to reader@example\.com/)
+  // Use a different email → back to the email field.
+  await page.getByRole('button', { name: 'Use a different email' }).press('Enter')
+  await expect(email).toBeFocused()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(code).toBeFocused()
+  await page.keyboard.type('123456')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Signed in as @reader.', { exact: false })).toBeVisible()
+
+  const message = page.getByRole('textbox', { name: 'Comment', exact: true })
+  const postButton = page.getByRole('button', { name: 'Post comment' })
+  for (const text of ['First', 'Second']) {
+    await message.fill(text)
+    await postButton.press('Enter')
+    await expect(page.getByText(text, { exact: true })).toBeVisible()
+  }
+  // Each button's name says which comment it's for.
+  const editFirst = page.getByRole('button', { name: 'Edit comment: First', exact: true })
+  await expect(page.getByRole('button', { name: 'Edit comment: Second', exact: true })).toBeVisible()
+
+  // Edit → the text box. Cancel → back to that comment's Edit button.
+  await editFirst.press('Enter')
+  const editBox = page.getByRole('textbox', { name: 'Edit comment', exact: true })
+  await expect(editBox).toBeFocused()
+  await page.getByRole('button', { name: 'Cancel' }).press('Enter')
+  await expect(editFirst).toBeFocused()
+
+  // Save changes → back to the Edit button, now named for the new text.
+  await page.keyboard.press('Enter')
+  await expect(editBox).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('First, revised')
+  await page.getByRole('button', { name: 'Save changes' }).press('Enter')
+  const editRevised = page.getByRole('button', { name: 'Edit comment: First, revised', exact: true })
+  await expect(editRevised).toBeFocused()
+
+  // Delete → the Comments heading, since the comment is gone.
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('button', { name: 'Delete comment: First, revised', exact: true }).press('Enter')
+  await expect(page.getByText('First, revised', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Comments (1)' })).toBeFocused()
+  await checkAccessibility(page)
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
