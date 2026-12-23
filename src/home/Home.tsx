@@ -189,14 +189,14 @@ export function Home() {
             keep their natural height and <main> takes what's left, so the
             page fits the window without scrolling. Phones scroll as usual. */}
         <div inert={!!help || (isPhone && !!active)} className="md:flex md:min-h-dvh md:flex-col">
-          <header className="flex items-baseline gap-8 max-md:justify-between max-md:gap-2 max-md:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
+          <header className="flex items-baseline gap-8 max-md:justify-between max-md:gap-2 max-md:px-3 max-md:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
             {/* Capitals come from CSS ("uppercase"), not the text itself: some
                 screen readers spell out words typed in capitals, letter by letter. */}
             <Link to="/" className="uppercase no-underline">
               {site.name}
             </Link>
             <span className="text-dim uppercase">Software engineer</span>
-            <button className="ml-auto text-dim hover:text-ink max-md:hidden" onClick={() => setHelp('keys')} aria-label="Keyboard shortcuts">[?]</button>
+            <button className="ml-auto text-dim hover:text-ink max-md:min-h-8 max-md:min-w-8 max-md:-my-2" onClick={() => setHelp('keys')} aria-label="Keyboard shortcuts">[?]</button>
             {/* A toggle: aria-pressed tells screen readers whether it's on. */}
             <button
               type="button"

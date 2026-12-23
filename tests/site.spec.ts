@@ -344,6 +344,23 @@ test('guide links and Markdown work in both reading modes', async ({ page }) => 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
+  test('the shortcuts switch stays reachable on a narrow screen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.goto('/')
+    const button = page.getByRole('button', { name: 'Keyboard shortcuts' })
+    const toggle = page.getByRole('switch', { name: 'Single-key shortcuts' })
+    await button.tap()
+    await toggle.tap()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await page.reload()
+    await expect(button).toBeInViewport({ ratio: 1 })
+    await button.tap()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await toggle.tap()
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await checkAccessibility(page)
+  })
+
   test('the intro stays put when Esc is pressed', async ({ page }) => {
     await introStaysPut(page)
   })
