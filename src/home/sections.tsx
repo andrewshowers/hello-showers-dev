@@ -14,7 +14,7 @@ import { posts } from '../content/posts'
 import { projects } from '../content/projects'
 import { setup } from '../content/setup'
 import { LazyGuestbook } from './LazyGuestbook'
-import { LazyComments, LazyLikes } from './LazyReactions'
+import { LazyPostReactions } from './LazyReactions'
 import { ProjectDetail } from './ProjectDetail'
 import { guideId } from './guide'
 
@@ -163,10 +163,7 @@ export const sections: Section[] = [
           <p>
             <a href={post.url}>Read it on blog.showers.dev ↗</a>
           </p>
-          {/* signInBelow: the comments have the sign-in form, so the like
-              button uses theirs instead of showing a second one. */}
-          <LazyLikes itemId={`writing/${post.id}`} signInBelow />
-          <LazyComments itemId={`writing/${post.id}`} />
+          <LazyPostReactions itemId={`writing/${post.id}`} />
         </>
       ),
     })),

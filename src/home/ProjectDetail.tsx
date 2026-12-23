@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
+import { LazyBoundary, LoadError } from './LazyBoundary'
 import { Link } from 'react-router'
 import type { Project } from '../content/projects'
 import { guideId } from './guide'
@@ -10,9 +11,12 @@ const WorkflowGuide = lazy(() => import('../content/AgentWorkflow'))
 export function ProjectDetail({ project }: { project: Project }) {
   if (project.id === guideId) {
     return (
-      <Suspense fallback={<p className="p-5">Loading the walkthrough…</p>}>
+      <LazyBoundary
+        loading={<p className="p-5">Loading the walkthrough…</p>}
+        fallback={<div className="p-5"><LoadError part="the AI guide" /></div>}
+      >
         <WorkflowGuide project={project} />
-      </Suspense>
+      </LazyBoundary>
     )
   }
 
