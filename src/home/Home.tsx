@@ -214,14 +214,14 @@ export function Home() {
             keep their natural height and <main> takes what's left, so the
             page fits the window. Phones use the small viewport height. */}
         <div inert={!!help || (isPhone && !!active)} className="home-layout flex min-h-svh flex-col desktop:min-h-dvh">
-          <header className="flex items-baseline gap-8 phone:flex-wrap phone:justify-between phone:gap-2 phone:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
+          <header className="flex items-baseline gap-8 phone:flex-wrap phone:justify-between phone:gap-2 phone:px-3 phone:text-[clamp(10px,3.2vw,12px)] border-b border-line px-6 py-3 text-xs tracking-[0.08em]">
             {/* Capitals come from CSS ("uppercase"), not the text itself: some
                 screen readers spell out words typed in capitals, letter by letter. */}
             <Link to="/" className="uppercase no-underline">
               {site.name}
             </Link>
             <span className="text-dim uppercase">Software engineer</span>
-            <button className="ml-auto text-dim hover:text-ink hidden [@media(any-pointer:fine)]:block" onClick={() => setHelp('keys')} aria-label="Keyboard shortcuts">[?]</button>
+            <button className="ml-auto text-dim hover:text-ink phone:min-h-8 phone:min-w-8 phone:-my-2" onClick={() => setHelp('keys')} aria-label="Keyboard shortcuts">[?]</button>
             {/* A toggle: aria-pressed tells screen readers whether it's on. */}
             <button
               type="button"

@@ -245,6 +245,23 @@ test.describe('rack in the browser', () => {
       await expect(page.getByRole('dialog', { name: 'Writing' })).toBeVisible()
     })
 
+    test('a section stays full screen through rotation with one live rack', async ({ page }) => {
+      const canvas = page.locator('[data-ready] canvas')
+      await expect(canvas).toBeVisible()
+      await page.getByRole('link', { name: /Writing/ }).tap()
+      const dialog = page.getByRole('dialog', { name: 'Writing' })
+      for (const [width, height] of [[844, 390], [390, 844]]) {
+        await page.setViewportSize({ width, height })
+        await expect(dialog).toHaveAttribute('aria-modal', 'true')
+        await expect(dialog).toHaveCSS('width', width + 'px')
+        await expect(dialog).toHaveCSS('height', height + 'px')
+        await expect(page.locator('canvas')).toHaveCount(1)
+      }
+      await dialog.getByRole('button', { name: /Close/ }).tap()
+      await expect(dialog).toHaveCount(0)
+      await expect(canvas).toBeInViewport()
+    })
+
     test('a tap opens a unit directly from the index', async ({ page }) => {
       const canvas = page.locator('[data-ready] canvas')
       await expect(canvas).toBeVisible()
