@@ -62,6 +62,73 @@ gh run watch "$RUN_ID" -R "$repo" --exit-status
 
 Check the live site after deployment. Stop if any verification fails.
 
+## Worker rollback
+
+Use the [Workers dashboard procedure](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/).
+A rollback sends all traffic to an older version and bypasses the GitHub
+review screen. It leaves Git, Supabase and open browser tabs unchanged.
+
+1. Pause merges and approvals. Check for in-flight deploys. In Workers &
+   Pages → **hello-showers-dev** → Deployments, record the active version
+   and traffic split. Stop on unexpected traffic or an unknown version.
+2. Find the last healthy public Deploy run before the fault. Match its
+   commit and **Current Version ID** in the deploy log to the dashboard.
+   Use the Worker version ID, never the run ID or Git SHA. Check that the
+   older client works with today's schema, bindings and settings. If
+   the version is missing or incompatible, prepare a fix through review.
+3. Stop for explicit owner approval of the site, current and target
+   versions and reason. Recheck the active version and pending runs.
+   Only then select **… → Rollback** beside the target and confirm.
+4. Verify a new deployment with 100% on that version. Allow propagation.
+   Load https://hello.showers.dev/ with a fresh query, check that the JS
+   and CSS load with the right types, open a post and read the guestbook.
+   Test an existing tab too. Reload if it requests missing chunks.
+5. Record UTC time, approval, both IDs, commit and results. If checks
+   fail, stop and reassess. Any further switch needs fresh approval.
+   Revert or fix the fault in the workshop before the next normal deploy.
+
+## Hosted migrations
+
+Use a reviewed manual migration before merging code that needs it.
+CI tests a local database. A Worker rollback cannot undo SQL.
+
+1. Review the PR head, SQL, privileges, data changes and impact on the
+   currently deployed client. Agree on a recovery plan and verify that
+   affected data can be recovered. Test from a fresh local stack using
+   an unused port block above, `pnpm run test:db` and `pnpm run db:stop`.
+   Require passing checks at the reviewed head.
+2. In a clean checkout of that commit, verify the project name and ref
+   against the dashboard and `src/lib/supabase.ts`. Set PROJECT_REF to
+   that exact ref. Treat the hosted target as production. Run from the
+   repository root with the pinned CLI.
+
+   ```sh
+   git rev-parse HEAD
+   git status --short
+   shasum -a 256 supabase/migrations/*.sql
+   pnpm exec supabase migration list --remote="${PROJECT_REF:?}"
+   pnpm exec supabase db push --remote="${PROJECT_REF:?}" --skip-vault --dry-run
+   ```
+
+3. Require matching history through main and exactly one expected new
+   file. Stop on drift, duplicate timestamps or extra changes. A dry run
+   lists files without testing SQL. Never repair history automatically.
+4. Get separate owner approval for the project, commit, filename, SQL
+   digest and recovery plan. Repeat the checks immediately before applying.
+   Stop if anything changed. With automatic confirmation off, run once
+   `pnpm exec supabase db push --remote="${PROJECT_REF:?}" --skip-vault`.
+   Confirm only the approved file. Avoid concurrent migrations.
+5. Repeat the history and dry-run checks. Expect matching versions and
+   nothing pending. Check the intended permissions and existing site
+   behavior without writing production test data. Record the evidence.
+   On failure, stop before merge, inspect actual state and seek approval
+   for any corrective SQL or retry. Owner assignment is a separate write.
+   Merge and deployment still need their own decisions.
+
+If another migration tool recorded a different timestamp, verify identical
+SQL first. Follow the [README](README.md#adding-a-post-or-project) to align
+the filename, then repeat checks and review. Never replay the SQL.
+
 ## Rules
 
 - **Work happens in the private workshop repo**
@@ -117,7 +184,7 @@ deploy). `06-likes-comments` (items/likes/comments tables; post windows at
 `/writing/<id>`; sign-in shared via `session.ts` and `SignIn.tsx`). Next: 7
 polish. A new post or project needs a migration inserting its `items` row.
 Apply migrations to the live database before deploying code that uses them,
-then rename the file to the version Supabase records. The blog link back to
+following the hosted migration procedure above. The blog link back to
 post windows is undecided: don't touch the blog repo without asking. Migrations must build a fresh
 database (the tests start from nothing), so guard anything that only exists
 in the hosted project.
