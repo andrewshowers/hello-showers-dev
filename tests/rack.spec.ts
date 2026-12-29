@@ -225,6 +225,12 @@ test.describe('rack in the browser', () => {
       await expect(canvas).toBeVisible()
       for (const [width, height] of [[320, 640], [375, 667], [390, 844]]) {
         await page.setViewportSize({ width, height })
+        // CSS resizes the links immediately. RackScene resizes its canvas
+        // on the animation frame after ResizeObserver reports the new size.
+        await expect.poll(() => canvas.evaluate(el => {
+          const frame = el.parentElement!
+          return el.clientWidth === frame.clientWidth && el.clientHeight === frame.clientHeight
+        })).toBe(true)
         const rack = (await canvas.boundingBox())!
         const plates = page.locator('.unit-title')
         await expect(plates).toHaveCount(5)
