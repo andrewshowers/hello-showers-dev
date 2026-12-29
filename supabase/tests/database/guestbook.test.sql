@@ -59,11 +59,13 @@ select lives_ok(
   $$ insert into public.guestbook (name, message) values ('A', 'hello from A') $$,
   'A can add an entry'
 );
+reset role;
 select is(
   (select user_id from public.guestbook where name = 'A'),
   '00000000-0000-0000-0000-00000000000a'::uuid,
   'The database fills in who wrote it'
 );
+set local role authenticated;
 select throws_ok(
   $$ insert into public.guestbook (name, message) values ('A', 'second') $$,
   '23505', null,
@@ -73,31 +75,31 @@ select throws_ok(
 -- Changing someone else's entry isn't an error: the rules hide B's row from
 -- A's update and delete, so they change nothing. Check that afterwards.
 update public.guestbook set message = 'hacked'
-  where user_id = '00000000-0000-0000-0000-00000000000b';
+  where name = 'B';
 delete from public.guestbook
-  where user_id = '00000000-0000-0000-0000-00000000000b';
+  where name = 'B';
 
 select throws_ok(
   $$ update public.guestbook set created_at = '2000-01-01'
-     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+     where name = 'A' $$,
   '42501', null,
   'A cannot backdate their entry'
 );
 select throws_ok(
   $$ update public.guestbook set user_id = '00000000-0000-0000-0000-00000000000b'
-     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+     where name = 'A' $$,
   '42501', null,
   'A cannot hand their entry to B'
 );
 select throws_ok(
   $$ update public.guestbook set message = '   '
-     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+     where name = 'A' $$,
   '23514', null,
   'A blank message is refused'
 );
 select throws_ok(
   $$ update public.guestbook set message = repeat('x', 281)
-     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+     where name = 'A' $$,
   '23514', null,
   'A message over 280 characters is refused'
 );
@@ -108,7 +110,7 @@ select throws_ok(
 );
 select lives_ok(
   $$ update public.guestbook set message = 'edited by A'
-     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+     where name = 'A' $$,
   'A can edit their own entry'
 );
 
@@ -129,7 +131,7 @@ select isnt(
 
 -- Act as A again, to delete their own entry.
 set local role authenticated;
-delete from public.guestbook where user_id = '00000000-0000-0000-0000-00000000000a';
+delete from public.guestbook where name = 'A';
 reset role;
 select is(
   (select count(*)::int from public.guestbook where user_id = '00000000-0000-0000-0000-00000000000a'),

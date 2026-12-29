@@ -257,16 +257,16 @@ read-only views return two flags. `is_owner` earns the author badge and
 `is_mine` shows the visitor their own edit controls. Neither view returns
 account IDs. A fresh database has no owner and shows no badges.
 
-Keep the owner unset until the updated client is live and a follow-up
-migration removes public access to the original tables' `user_id` columns.
-Otherwise readers could match a badge to an account ID using the message ID.
+The [column grants](supabase/migrations/20261229235900_hide_message_user_ids.sql)
+also keep account IDs out of direct reads of the original tables. The
+database still checks ownership on every edit and deletion.
 
-Before each deploy, 73 [pgTAP tests](supabase/tests/) check the database
+Before each deploy, 79 [pgTAP tests](supabase/tests/) check the database
 rules for the guestbook, likes, comments, and site owner. A [separate
 check](scripts/check-items.mjs) compares the IDs and kinds of posts and
 projects with the local database.
 
-All 73 database tests could pass and my website could still be completely
+All 79 database tests could pass and my website could still be completely
 broken. To avoid this, there are [browser tests](tests/site.spec.ts) that
 actually open the site, click buttons, fill out forms, and make sure things
 happen the way they're supposed to.

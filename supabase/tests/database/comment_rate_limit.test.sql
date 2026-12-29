@@ -48,7 +48,7 @@ select is(
   (select message from public.comments where item_id = 'writing/another-post'),
   'Edited at the limit', 'A can still edit at the limit'
 );
-delete from public.comments where user_id = auth.uid();
+delete from public.comments where name = 'A';
 select throws_ok(
   $$ insert into public.comments (item_id, name, message)
      values ('writing/another-post', 'A', 'After deleting') $$,

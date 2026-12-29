@@ -67,28 +67,28 @@ select lives_ok(
 );
 select throws_ok(
   $$ update public.comments set item_id = 'projects/homelab'
-     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+     where name = 'A' $$,
   '42501', null,
   'A cannot move their comment somewhere else'
 );
 select throws_ok(
   $$ update public.comments set message = repeat('x', 1001)
-     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+     where name = 'A' $$,
   '23514', null,
   'A comment over 1000 characters is refused'
 );
 select lives_ok(
   $$ update public.comments set message = 'edited by A'
-     where user_id = '00000000-0000-0000-0000-00000000000a' $$,
+     where name = 'A' $$,
   'A can edit their own comment'
 );
 
 -- A tries to change and delete B's comments. Not an error: the rules hide
 -- B's rows from A's update and delete, so nothing changes.
 update public.comments set message = 'hacked'
-  where user_id = '00000000-0000-0000-0000-00000000000b';
+  where name = 'B';
 delete from public.comments
-  where user_id = '00000000-0000-0000-0000-00000000000b';
+  where name = 'B';
 
 reset role;
 select is(
@@ -104,7 +104,7 @@ select isnt(
 );
 
 set local role authenticated;
-delete from public.comments where user_id = '00000000-0000-0000-0000-00000000000a';
+delete from public.comments where name = 'A';
 reset role;
 select is(
   (select count(*)::int from public.comments where user_id = '00000000-0000-0000-0000-00000000000a'),
