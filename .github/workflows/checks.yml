@@ -30,9 +30,10 @@ jobs:
 
       - run: pnpm run typecheck
       - run: pnpm run lint
-      - run: pnpm run build
 
       # Build a local database from migrations. No hosted database needed.
       - run: pnpm run test:db
       - run: pnpm exec playwright install --with-deps chromium --only-shell
+      # Builds once and checks the generated pages in the Workers runtime.
+      - run: pnpm run test:built
       - run: pnpm run test:browser
