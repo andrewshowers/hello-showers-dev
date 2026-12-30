@@ -26,6 +26,8 @@ import { Link, useNavigate } from 'react-router'
 import * as THREE from 'three'
 import { buildRack, DEPTH, WIDTH } from './rack3d'
 import { drawerMotion, rackMotion } from './rackMotion'
+import { RackPrint, type RackFrame } from './RackPrint'
+import { readRows } from './readRows'
 import { rackInput } from './rackInput'
 import { densities, type RackOptions } from './rackOptions'
 import { sections } from './sections'
@@ -58,6 +60,9 @@ type Props = {
 }
 
 export function RackScene({ options, mobile, activeId, reducedMotion, stage, hovered, onHover, dismiss }: Props) {
+  const capture = useRef<() => RackFrame | undefined>(() => undefined)
+  const printing = useRef(false)
+  const [rear, setRear] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const labelRefs = useRef(new Map<string, HTMLAnchorElement>())
   const controls = useRef<HTMLDivElement>(null)
@@ -436,9 +441,22 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
 
     // The rack is drawn in the same font as the page around it.
     const fontFamily = getComputedStyle(container).fontFamily
+    // Only read the GPU when a visitor asks for a print. cellsWrite holds
+    // the last displayed character grid, even when the animation is asleep.
+    let ramp = RAMP
+    capture.current = () => {
+      if (renderer.getContext().isContextLost() || !container.hasAttribute('data-ready')) return
+      const { width, height } = cellsWrite
+      const pixels = new Uint8Array(width * height * 4)
+      renderer.readRenderTargetPixels(cellsWrite, 0, 0, width, height, pixels)
+      const outline = stageRef.current === 1
+      const rows = readRows(pixels, width, ramp, EDGES, JOINS, outline)
+      const angle = (Math.round(rack.rotation.y * 180 / Math.PI) % 360 + 360) % 360
+      if (rows.length) return { rows, outline, angle }
+    }
     const buildGlyphs = () => {
       glyphs?.dispose()
-      const ramp = current.extended ? measuredRamp(cellW, cellH, fontFamily) : RAMP
+      ramp = current.extended ? measuredRamp(cellW, cellH, fontFamily) : RAMP
       const chars = ramp + EDGES + JOINS
       glyphs = makeGlyphAtlas(chars, cellW, cellH, fontFamily)
       cellMaterial.uniforms.brightnessStep.value = 1 / (ramp.length - 1)
@@ -574,6 +592,10 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
     }
     let explored = false
     let wasAway = false
+    let paused = false
+    const plate = units.get('guestbook')!
+    let wasRear = false
+    setRear(false)
     setAway(false)
     let previousActive = ''
 
@@ -610,6 +632,14 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
     const tick = (now: number) => {
       raf = 0
       clearTimeout(timer)
+      if (printing.current) {
+        paused = true
+        return
+      }
+      if (paused) {
+        motion.touch(now)
+        paused = false
+      }
       if (!onScreen || container.clientWidth === 0 || !glyphs) return
       const dt = now - last > 100 ? 16 : Math.min(now - last, 50)
       last = now
@@ -633,6 +663,8 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
       }
 
       const active = activeRef.current ?? ''
+      // A focused or hovered label shouldn't move away during inspection.
+      if (wasRear && container.querySelector('.rack-print:is(:hover, :focus-visible)')) motion.touch(now)
       if (motion.tick(now, dt, !!active)) schedule()
       const turned = motion.yaw !== rack.rotation.y
       if (turned) {
@@ -757,8 +789,6 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
       renderer.setClearColor(0x000000)
 
       if (!container.hasAttribute('data-ready')) container.setAttribute('data-ready', '')
-      if (mobile) return
-
       // Where a point on the rack lands on the panel, in CSS pixels. Points
       // are measured in the (taller) scene picture, then moved up by the part
       // cut off the top.
@@ -773,6 +803,18 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
       }
 
       const facing = Math.cos(rack.rotation.y)
+      // Turn the print control into the serial sticker on the bottom drawer.
+      const rear = facing < -0.88
+      if (rear !== wasRear) {
+        wasRear = rear
+        setRear(rear)
+      }
+      if (rear) {
+        const point = toScreen(plate, 0, 0, -DEPTH / 2)
+        container.style.setProperty('--plate-x', point.x + 'px')
+        container.style.setProperty('--plate-y', point.y + 'px')
+      }
+      if (mobile) return
       if (navigation.current) {
         const opacity = THREE.MathUtils.smoothstep(facing, 0.42, 0.72)
         navigation.current.style.opacity = String(opacity)
@@ -823,6 +865,7 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
     // Cleanup when the component goes away: stop the loop, drop listeners,
     // free the GPU memory three.js was holding.
     return () => {
+      capture.current = () => undefined
       disposed = true
       clearTimeout(timer)
       cancelAnimationFrame(raf)
@@ -893,6 +936,12 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
           </Link>
         ))}
       </nav>}
+      {!activeId && stage !== 0 && (
+        <RackPrint rear={rear} capture={() => capture.current()} onOpenChange={open => {
+          printing.current = open
+          wake.current()
+        }} />
+      )}
       <div
         ref={controls}
         hidden={!!activeId}
