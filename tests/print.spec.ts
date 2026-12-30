@@ -113,3 +113,32 @@ test.describe('small touchscreen', () => {
     await expect(page).toHaveURL('/guestbook')
   })
 })
+
+test('the animated rear label stays put during inspection and printing', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.clock.install()
+  await page.goto('/')
+  const button = (name: string) => page.getByRole('button', { name })
+  await page.locator('[data-ready] canvas').waitFor()
+  await button('How the rack works').click()
+  await expect(button('Print rack')).toHaveCount(0)
+  await page.getByText('Experiment', { exact: true }).click()
+  await button('Ultra').click()
+  await button('Rotate right').dblclick()
+  const sticker = button('HELLO-01 rear label')
+  await sticker.waitFor()
+  // Finish the turn, then cross both the 12s idle timeout and return tween.
+  await page.clock.fastForward(1000)
+  await sticker.focus()
+  const idle = async () => {
+    await page.clock.fastForward(15000)
+    await page.clock.fastForward(3000)
+    await expect(sticker).toBeFocused()
+  }
+  await idle()
+  await sticker.press('Enter')
+  await expect(page.getByText('HELLO-01 / 180° / ASCII')).toBeVisible()
+  await page.clock.fastForward(15000)
+  await page.keyboard.press('Escape')
+  await idle()
+})

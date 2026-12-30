@@ -664,7 +664,7 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
 
       const active = activeRef.current ?? ''
       // A focused or hovered label shouldn't move away during inspection.
-      if (wasRear && container.querySelector('.rack-print:is(:hover, :focus-visible)')) motion.touch(now)
+      if (wasRear && container.querySelector('.rack-print:is(:hover, :focus)')) motion.touch(now)
       if (motion.tick(now, dt, !!active)) schedule()
       const turned = motion.yaw !== rack.rotation.y
       if (turned) {
