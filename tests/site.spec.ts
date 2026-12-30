@@ -499,6 +499,121 @@ test('a short desktop keeps the desktop controls and layout', async ({ page }) =
   await expect(page.locator('.home-layout')).toHaveCSS('display', 'flex')
 })
 
+// Press Esc until every window is closed. Each press closes the top one.
+async function closeWithEsc(page: Page) {
+  const windows = page.getByRole('dialog')
+  for (let open = await windows.count(); open > 0; open--) {
+    await page.keyboard.press('Escape')
+    await expect(windows).toHaveCount(open - 1)
+  }
+}
+
+// Reopen a window from the index, the way a visitor would after closing it.
+async function reopen(page: Page, section: RegExp, item?: RegExp) {
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.locator('.rack-index').getByRole('link', { name: section }).click()
+  if (item) await page.getByRole('dialog').getByRole('link', { name: item }).click()
+}
+
+test('a half-written comment survives Esc and a background click', async ({ page }) => {
+  await page.goto(post)
+  await signIn(page)
+  const comment = page.getByRole('textbox', { name: 'Comment' })
+  await comment.fill('Half a thought')
+
+  // Esc from inside the box still closes the windows, one at a time.
+  await expect(comment).toBeFocused()
+  await closeWithEsc(page)
+  await reopen(page, /Writing/, /Separation of Repo/)
+  await expect(comment).toHaveValue('Half a thought')
+
+  // Clicking the page behind the windows closes them too.
+  await page.locator('footer').click({ position: { x: 4, y: 4 } })
+  await page.locator('footer').click({ position: { x: 4, y: 4 } })
+  await reopen(page, /Writing/, /Separation of Repo/)
+  await expect(comment).toHaveValue('Half a thought')
+
+  // A comment draft belongs to its post, not to the guestbook.
+  await closeWithEsc(page)
+  await reopen(page, /Guestbook/)
+  await expect(page.getByRole('textbox', { name: 'Message' })).toHaveValue('')
+
+  // Posting empties the box, and it stays empty after closing.
+  await closeWithEsc(page)
+  await reopen(page, /Writing/, /Separation of Repo/)
+  await comment.fill('A whole thought')
+  await page.getByText('Post comment', { exact: true }).click()
+  await expect(page.getByText('A whole thought', { exact: true })).toBeVisible()
+  await expect(comment).toHaveValue('')
+  await closeWithEsc(page)
+  await reopen(page, /Writing/, /Separation of Repo/)
+  await expect(comment).toHaveValue('')
+})
+
+test('an unsaved edit comes back until Cancel, and signing out forgets drafts', async ({ page }) => {
+  await page.goto(post)
+  await signIn(page)
+  await page.getByRole('textbox', { name: 'Comment' }).fill('First')
+  await page.getByText('Post comment', { exact: true }).click()
+  await page.getByText('Edit', { exact: true }).click()
+  const edit = page.getByRole('textbox', { name: 'Edit comment' })
+  await edit.fill('First, revised')
+
+  await closeWithEsc(page)
+  await reopen(page, /Writing/, /Separation of Repo/)
+  await expect(edit).toHaveValue('First, revised')
+
+  // Cancel gives up the edit for good.
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByText('Edit', { exact: true }).click()
+  await expect(edit).toHaveValue('First')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+
+  // A new comment's draft is gone after signing out and back in.
+  await page.getByRole('textbox', { name: 'Comment' }).fill('Not sent')
+  await page.getByText('Sign out').click()
+  await signIn(page)
+  await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveValue('')
+})
+
+test('a direct account switch clears drafts even with the form closed', async ({ page }) => {
+  await page.goto(post)
+  await signIn(page)
+  const comment = page.getByRole('textbox', { name: 'Comment' })
+  await comment.fill('Private draft')
+  await closeWithEsc(page)
+  await page.evaluate(() => window.dispatchEvent(new Event('switch-account')))
+  await reopen(page, /Writing/, /Separation of Repo/)
+  await expect(page.getByText('Signed in as @another.')).toBeVisible()
+  await expect(comment).toHaveValue('')
+  await page.getByText('Sign out').click()
+  await signIn(page)
+  await expect(comment).toHaveValue('')
+})
+
+test('a half-written guestbook message survives closing the window', async ({ page }) => {
+  await page.goto('/guestbook')
+  await signIn(page)
+  const message = page.getByRole('textbox', { name: 'Message' })
+  await message.fill('Hello, half')
+  await page.getByRole('button', { name: 'Close Guestbook' }).click()
+  await reopen(page, /Guestbook/)
+  await expect(message).toHaveValue('Hello, half')
+
+  await page.locator('footer').click({ position: { x: 4, y: 4 } })
+  await reopen(page, /Guestbook/)
+  await expect(message).toHaveValue('Hello, half')
+  await page.getByText('Sign the guestbook', { exact: true }).click()
+  await expect(page.getByText('Delete my entry')).toBeVisible()
+  await expect(page.getByRole('listitem').getByText('Hello, half')).toBeVisible()
+
+  // Signing out forgets an unsaved change to the entry.
+  await message.fill('Hello, changed')
+  await page.getByText('Sign out').click()
+  await signIn(page)
+  await expect(message).toHaveValue('Hello, half')
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 

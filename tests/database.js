@@ -10,6 +10,11 @@ function signInAs(visitor) {
   return { error: null }
 }
 
+// Simulate a different account signing in from another tab.
+window.addEventListener('switch-account', () => {
+  signInAs({ user: { id: 'second', user_metadata: { user_name: 'another' } } })
+})
+
 export const supabase = {
   auth: {
     getSession: async () => ({ data: { session } }),

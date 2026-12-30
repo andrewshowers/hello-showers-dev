@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { useDraft } from './drafts'
 import { button, field, signInId, suggestedName, useSession } from './session'
 import { SignedInAs, SignIn } from './SignIn'
 
@@ -38,8 +39,9 @@ export default function Comments({ itemId }: { itemId: string }) {
   const [session, signInError] = useSession()
   const [comments, setComments] = useState<Comment[] | undefined>(undefined)
   const [error, setError] = useState('')
-  // The comment being edited, if any.
-  const [editing, setEditing] = useState<number | null>(null)
+  // The comment being edited, if any. Kept like the text (drafts.ts), so
+  // closing the window halfway through an edit and opening it again carries on.
+  const [editing, setEditing, forgetEditing] = useDraft<number | null>(`editing:${session?.user.id}:${itemId}`, null)
 
   const [revision, setRevision] = useState(0)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -54,7 +56,7 @@ export default function Comments({ itemId }: { itemId: string }) {
   const focusEditButton = useRef<number | null>(null)
   const stopEditing = (comment: Comment) => {
     focusEditButton.current = comment.id
-    setEditing(null)
+    forgetEditing(null)
   }
 
   // Opening, retrying and refreshing after a change all use the same query.
@@ -192,7 +194,7 @@ export default function Comments({ itemId }: { itemId: string }) {
       {session === undefined ? null : session ? (
         <>
           <SignedInAs session={session} />
-          <CommentForm key={session.user.id} session={session} itemId={itemId} onDone={() => saved('Comment posted.')} onError={setError} />
+          <CommentForm key={`${session.user.id}:${itemId}`} session={session} itemId={itemId} onDone={() => saved('Comment posted.')} onError={setError} />
         </>
       ) : (
         // The post's only sign-in form: the like button above jumps here.
@@ -221,8 +223,13 @@ function CommentForm({
   onCancel?: () => void
   onError: (message: string) => void
 }) {
-  const [name, setName] = useState(editing?.name ?? suggestedName(session))
-  const [message, setMessage] = useState(editing?.message ?? '')
+  // What's typed is kept if the window closes before it's sent (drafts.ts):
+  // one draft per post for a new comment, and one per comment being edited.
+  const [draft, setDraft, forgetDraft] = useDraft(
+    editing ? `comment-edit:${session.user.id}:${editing.id}` : `comment:${session.user.id}:${itemId}`,
+    { name: editing?.name ?? suggestedName(session), message: editing?.message ?? '' },
+  )
+  const { name, message } = draft
   const [busy, setBusy] = useState(false)
   const [rateLimited, setRateLimited] = useState(false)
 
@@ -243,7 +250,8 @@ function CommentForm({
       if (import.meta.env.DEV) console.error(error)
       return onError("Couldn't save your comment. Try again.")
     }
-    if (!editing) setMessage('')
+    // Saved: forget the draft, and empty the box for the next comment.
+    forgetDraft({ name, message: '' })
     onDone()
   }
 
@@ -259,7 +267,7 @@ function CommentForm({
           maxLength={NAME_MAX}
           required
           autoComplete="nickname"
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
       </label>
       <label className="block">
@@ -276,7 +284,7 @@ function CommentForm({
           value={message}
           maxLength={MESSAGE_MAX}
           required
-          onChange={(event) => setMessage(event.target.value)}
+          onChange={(event) => setDraft({ ...draft, message: event.target.value })}
         />
       </label>
       {rateLimited && (
@@ -289,7 +297,7 @@ function CommentForm({
           {editing ? 'Save changes' : 'Post comment'}
         </button>
         {onCancel && (
-          <button type="button" className={button} onClick={onCancel}>
+          <button type="button" className={button} onClick={() => { forgetDraft(); onCancel() }}>
             Cancel
           </button>
         )}

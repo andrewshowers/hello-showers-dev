@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { useDraft } from './drafts'
 import { button, field, suggestedName, useSession } from './session'
 import { SignedInAs, SignIn } from './SignIn'
 
@@ -149,8 +150,13 @@ function EntryForm({
   onSaved: (message: string) => void
   onError: (message: string) => void
 }) {
-  const [name, setName] = useState(mine?.name ?? suggestedName(session))
-  const [message, setMessage] = useState(mine?.message ?? '')
+  // What's typed is kept if the window closes before it's saved (drafts.ts).
+  // Each visitor has one entry, so one draft covers writing and editing it.
+  const [draft, setDraft, forgetDraft] = useDraft(`guestbook:${session.user.id}`, {
+    name: mine?.name ?? suggestedName(session),
+    message: mine?.message ?? '',
+  })
+  const { name, message } = draft
   const [busy, setBusy] = useState(false)
 
   const save = async (event: FormEvent) => {
@@ -168,6 +174,7 @@ function EntryForm({
       if (import.meta.env.DEV) console.error(error)
       return onError("Couldn't save your entry. Try again.")
     }
+    forgetDraft()
     onSaved('Entry saved.')
   }
 
@@ -181,6 +188,7 @@ function EntryForm({
       if (import.meta.env.DEV) console.error(error)
       return onError("Couldn't delete your entry. Try again.")
     }
+    forgetDraft()
     onSaved('Entry deleted.')
   }
 
@@ -196,7 +204,7 @@ function EntryForm({
           maxLength={NAME_MAX}
           required
           autoComplete="nickname"
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
       </label>
       <label className="block">
@@ -211,7 +219,7 @@ function EntryForm({
           value={message}
           maxLength={MESSAGE_MAX}
           required
-          onChange={(event) => setMessage(event.target.value)}
+          onChange={(event) => setDraft({ ...draft, message: event.target.value })}
         />
       </label>
       <div className="flex gap-3">
