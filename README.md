@@ -251,12 +251,22 @@ It's the same idea as the guestbook, with a few new rules worth reading in
   queue. If something nasty shows up, I'll probably never see it, but if
   I do, I'll cry, get upset, and then delete it.
 
-Before each deploy, 55 [pgTAP tests](supabase/tests/) check the database
-rules for the guestbook, likes, and comments. A [separate
+The [database](supabase/migrations/20261222025545_site_owner.sql) compares
+each message's author with the site owner in a private table. The new
+read-only views return two flags. `is_owner` earns the author badge and
+`is_mine` shows the visitor their own edit controls. Neither view returns
+account IDs. A fresh database has no owner and shows no badges.
+
+Keep the owner unset until the updated client is live and a follow-up
+migration removes public access to the original tables' `user_id` columns.
+Otherwise readers could match a badge to an account ID using the message ID.
+
+Before each deploy, 73 [pgTAP tests](supabase/tests/) check the database
+rules for the guestbook, likes, comments, and site owner. A [separate
 check](scripts/check-items.mjs) compares the IDs and kinds of posts and
 projects with the local database.
 
-All 55 database tests could pass and my website could still be completely
+All 73 database tests could pass and my website could still be completely
 broken. To avoid this, there are [browser tests](tests/site.spec.ts) that
 actually open the site, click buttons, fill out forms, and make sure things
 happen the way they're supposed to.

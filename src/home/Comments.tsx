@@ -3,27 +3,18 @@
 //
 // The database enforces the posting limit across all posts.
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useDraft } from './drafts'
 import { button, field, signInId, suggestedName, useSession } from './session'
+import MessageName from './MessageName'
 import { SignedInAs, SignIn } from './SignIn'
-
-type Comment = {
-  id: number
-  user_id: string
-  name: string
-  message: string
-  created_at: string
-  updated_at: string | null
-}
+import { useMessages, type Message as Comment } from './useMessages'
 
 // Limits from the database table, repeated here to stop the form early.
 const NAME_MAX = 60
 const MESSAGE_MAX = 1000
-
-const columns = 'id, user_id, name, message, created_at, updated_at'
 
 // The start of a comment, to tell its Edit and Delete buttons apart for
 // screen readers: "Edit comment: Hello there". The buttons only show on your
@@ -37,14 +28,12 @@ function snippet(message: string) {
 // itemId: the post's path on the site, like 'writing/separation-of-repo-and-state'.
 export default function Comments({ itemId }: { itemId: string }) {
   const [session, signInError] = useSession()
-  const [comments, setComments] = useState<Comment[] | undefined>(undefined)
+  const { rows: comments, loadFailed, refresh } = useMessages(session?.user.id, itemId)
   const [error, setError] = useState('')
   // The comment being edited, if any. Kept like the text (drafts.ts), so
   // closing the window halfway through an edit and opening it again carries on.
   const [editing, setEditing, forgetEditing] = useDraft<number | null>(`editing:${session?.user.id}:${itemId}`, null)
 
-  const [revision, setRevision] = useState(0)
-  const [loadFailed, setLoadFailed] = useState(false)
   const [notice, setNotice] = useState('')
 
   // Edit, Cancel, Save changes and Delete all remove the button that was
@@ -58,32 +47,6 @@ export default function Comments({ itemId }: { itemId: string }) {
     focusEditButton.current = comment.id
     forgetEditing(null)
   }
-
-  // Opening, retrying and refreshing after a change all use the same query.
-  const refresh = () => {
-    setLoadFailed(false)
-    setRevision((n) => n + 1)
-  }
-
-  useEffect(() => {
-    let current = true
-    supabase
-      .from('comments')
-      .select(columns)
-      .eq('item_id', itemId)
-      .order('created_at')
-      .order('id')
-      .then(({ data, error }) => {
-        if (!current) return
-        if (error) {
-          if (import.meta.env.DEV) console.error(error)
-          setLoadFailed(true)
-        } else setComments(data)
-      })
-    return () => {
-      current = false
-    }
-  }, [itemId, revision])
 
   const saved = (message: string) => {
     setNotice(message)
@@ -131,7 +94,7 @@ export default function Comments({ itemId }: { itemId: string }) {
         <ul className="border-t border-line">
           {comments.map((comment) => (
             <li key={comment.id} className="border-b border-line py-3 wrap-anywhere">
-              {editing === comment.id && session && session.user.id === comment.user_id ? (
+              {editing === comment.id && session && comment.is_mine ? (
                 <CommentForm
                   session={session}
                   itemId={itemId}
@@ -143,9 +106,7 @@ export default function Comments({ itemId }: { itemId: string }) {
               ) : (
                 <>
                   <p className="flex flex-wrap justify-between gap-2 text-xs">
-                    <span className="font-medium">
-                      <span aria-hidden="true" className="text-dim">&gt; </span>{comment.name}
-                    </span>
+                    <MessageName message={comment} />
                     <span className="text-dim">
                       {/* The date only, as YYYY-MM-DD, like the guestbook. */}
                       <time dateTime={comment.created_at}>{comment.created_at.slice(0, 10)}</time>
@@ -156,7 +117,7 @@ export default function Comments({ itemId }: { itemId: string }) {
                   <p className="mb-0! whitespace-pre-line border-l border-line pl-3">{comment.message}</p>
                   {/* Only on your own comments. (The database would refuse the
                       others anyway.) */}
-                  {comment.user_id === session?.user.id && (
+                  {session && comment.is_mine && (
                     <p className="mt-2 mb-0! flex gap-3 text-xs">
                       <button
                         type="button"

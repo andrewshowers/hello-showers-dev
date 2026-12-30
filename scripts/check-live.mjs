@@ -5,7 +5,7 @@ const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   const entries = page.waitForResponse(response =>
-    new URL(response.url()).pathname === '/rest/v1/guestbook' && response.request().method() === 'GET')
+    new URL(response.url()).pathname === '/rest/v1/guestbook_messages' && response.request().method() === 'GET')
   const [home, data] = await Promise.all([page.goto('https://hello.showers.dev/guestbook'), entries])
   if (!home.ok() || !data.ok()) throw Error(`Page HTTP ${home.status()}, guestbook HTTP ${data.status()}`)
   if (!Array.isArray(await data.json())) throw Error('Expected a list of entries')

@@ -716,6 +716,45 @@ test.describe('phone', () => {
     await expect.poll(() => rack.length).toBeGreaterThan(0)
   })
 
+  for (const [table, path] of [['comments', post], ['guestbook', '/guestbook']]) {
+    const common = { item_id: post.slice(1), created_at: '2026-12-01', name: 'Andrew Showers' }
+    const messages = [
+      { ...common, id: 1, user_id: 'reader', message: 'Same name' },
+      { ...common, id: 2, user_id: 'owner', message: 'From the owner' },
+      { ...common, id: 3, user_id: 'other', name: 'Andrew Showers [author]', message: 'Typed badge' },
+    ]
+
+    async function openMessages(page: Page, state: string) {
+      const rows = messages.map(row => ({ ...row, is_owner: state !== 'unset' && row.user_id === 'owner' }))
+      await page.addInitScript(({ rows, state }) => {
+        sessionStorage.setItem('tables', JSON.stringify(rows))
+        if (state === 'offline') sessionStorage.setItem('badgeOffline', 'yes')
+      }, { rows: { [table]: rows }, state })
+      await page.goto(path)
+    }
+
+    test(`only the owner's message has a badge in ${table}`, async ({ page }) => {
+      await openMessages(page, 'set')
+      const badge = page.getByRole('img', { name: 'Site owner' })
+      await expect(page.getByRole('listitem').getByText('Andrew Showers', { exact: true })).toHaveCount(2)
+      await expect(page.getByText('Andrew Showers [author]', { exact: true })).toBeVisible()
+      await expect(badge).toHaveCount(1)
+      const owner = page.getByRole('listitem').filter({ hasText: 'From the owner' })
+      await expect(owner.locator(badge)).toBeVisible()
+      await expect(badge).toHaveText('author')
+      await checkAccessibility(page)
+    })
+
+    for (const state of ['unset', 'offline']) {
+      test(`messages load without badges in ${table} when the owner is ${state}`, async ({ page }) => {
+        await openMessages(page, state)
+        await expect(page.getByText('From the owner', { exact: true })).toBeVisible()
+        await expect(page.getByRole('img', { name: 'Site owner' })).toHaveCount(0)
+        await expect(page.getByRole('alert')).toHaveCount(0)
+      })
+    }
+  }
+
   test('a post recovers from a failed load and supports editing and deleting', async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem('offline', 'comments'))
     await page.goto(post)

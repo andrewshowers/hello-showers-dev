@@ -5,21 +5,14 @@
 // supabase/migrations). This file only shows the right buttons; if it showed
 // the wrong ones, the database would still refuse.
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { useDraft } from './drafts'
 import { button, field, suggestedName, useSession } from './session'
+import MessageName from './MessageName'
 import { SignedInAs, SignIn } from './SignIn'
-
-type Entry = {
-  id: number
-  user_id: string
-  name: string
-  message: string
-  created_at: string
-  updated_at: string | null
-}
+import { useMessages, type Message as Entry } from './useMessages'
 
 // Limits from the database table, repeated here to stop the form early.
 const NAME_MAX = 60
@@ -28,43 +21,19 @@ const MESSAGE_MAX = 280
 export default function Guestbook() {
   // undefined: still finding out. null: signed out. (See session.ts.)
   const [session, signInError] = useSession()
-  const [entries, setEntries] = useState<Entry[] | undefined>(undefined)
+  const { rows: entries, loadFailed, refresh: reload } = useMessages(session?.user.id)
   const [error, setError] = useState('')
 
-  const [loadFailed, setLoadFailed] = useState(false)
-  const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState('')
   const logHeading = useRef<HTMLHeadingElement>(null)
 
   const refresh = () => {
-    // The old entries may point to the wrong form after a save or deletion.
-    setEntries(undefined)
-    setLoadFailed(false)
-    setRevision((n) => n + 1)
+    reload()
     // This heading stays in place when the form or retry button disappears.
     logHeading.current?.focus()
   }
 
-  useEffect(() => {
-    let current = true
-    supabase
-      .from('guestbook')
-      .select('id, user_id, name, message, created_at, updated_at')
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (!current) return
-        if (error) {
-          if (import.meta.env.DEV) console.error(error)
-          setLoadFailed(true)
-        } else setEntries(data)
-      })
-    return () => {
-      current = false
-    }
-  }, [revision])
-
-  const userId = session?.user.id
-  const mine = entries?.find((entry) => entry.user_id === userId)
+  const mine = entries?.find((entry) => entry.is_mine)
 
   return (
     <div className="space-y-5">
@@ -118,7 +87,7 @@ export default function Guestbook() {
             {entries.map((entry) => (
               <li key={entry.id} className="border-b border-line py-4 wrap-anywhere">
                 <p className="flex flex-wrap justify-between gap-2 text-xs">
-                  <span className="font-medium"><span aria-hidden="true" className="text-dim">&gt; </span>{entry.name}</span>
+                  <MessageName message={entry} />
                   <span className="text-dim">
                     {/* The date only, as YYYY-MM-DD. */}
                     <time dateTime={entry.created_at}>{entry.created_at.slice(0, 10)}</time>
