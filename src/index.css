@@ -427,8 +427,6 @@
   }
 }
 
-/* The rear sticker follows the projected serial plate. Leave the phone's
-   section links accessible along the left edge when the rack turns. */
 [data-turned]:not([data-ready]) .rack-print { visibility: hidden; }
 .rack-print {
   position: absolute;
@@ -438,27 +436,19 @@
   color: var(--color-dim);
   font-size: 0.75rem;
 }
-.rack-print[data-rear=false] {
+.rack-print-open {
   display: flex;
   align-items: flex-start;
   padding-top: 4px;
 }
-.rack-print:hover { color: var(--color-ink); text-decoration: underline; }
-.rack-print[data-rear=true] {
+.rack-print-open:hover { color: var(--color-ink); text-decoration: underline; }
+.rack-psu {
   right: auto;
-  left: clamp(52px, var(--plate-x), 100% - 52px);
-  top: var(--plate-y);
+  left: var(--psu-x);
+  top: var(--psu-y);
+  width: max(44px, var(--psu-width));
+  height: max(44px, var(--psu-height));
   translate: -50% -50%;
-  font-size: 0.6875rem;
 }
-.rack-print[data-rear=true] > span::before {
-  content: '';
-  display: block;
-  height: 7px;
-  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px, transparent 5px 6px, currentColor 6px 10px, transparent 10px 13px);
-}
-@media (width < 48rem) and (orientation: portrait) {
-  .index-layout[data-guide-open=false] .rack-print[data-rear=true] {
-    left: clamp(10.75rem, var(--plate-x), 100% - 52px);
-  }
-}
+.rack-psu .rack-focus { --l: 7px; }
+.rack-psu:not(:hover, :focus-visible) > span { visibility: hidden; }

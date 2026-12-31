@@ -61,6 +61,7 @@ type Props = {
 
 export function RackScene({ options, mobile, activeId, reducedMotion, stage, hovered, onHover, dismiss }: Props) {
   const capture = useRef<() => RackFrame | undefined>(() => undefined)
+  const ejectUntil = useRef(0)
   const printing = useRef(false)
   const [rear, setRear] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -137,6 +138,7 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
     const { rack, units, leds, height: rackHeight } = model
     const chassis = new THREE.Box3().setFromObject(rack)
     // Include extended drawers and patch leads in the ASCII pass.
+    chassis.min.z -= 0.6
     chassis.max.z += DEPTH * 0.5
     const motion = rackMotion(reducedMotion, !!activeRef.current)
     const drawers = Array.from(units, ([id, group]) => ({ id, group, slide: drawerMotion(reducedMotion) }))
@@ -593,7 +595,7 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
     let explored = false
     let wasAway = false
     let paused = false
-    const plate = units.get('guestbook')!
+    const slidePsu = drawerMotion(reducedMotion)
     let wasRear = false
     setRear(false)
     setAway(false)
@@ -663,8 +665,8 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
       }
 
       const active = activeRef.current ?? ''
-      // A focused or hovered label shouldn't move away during inspection.
-      if (wasRear && container.querySelector('.rack-print:is(:hover, :focus)')) motion.touch(now)
+      // Keep the chosen angle while inspecting the label or preparing to print.
+      if (motion.away && container.querySelector('.rack-print:is(:hover, :focus)')) motion.touch(now)
       if (motion.tick(now, dt, !!active)) schedule()
       const turned = motion.yaw !== rack.rotation.y
       if (turned) {
@@ -699,6 +701,16 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
         group.position.z = z
         sliding = true
       }
+      const rear = Math.cos(motion.yaw) < -0.88
+      if (!rear || active) ejectUntil.current = 0
+      const eject = now < ejectUntil.current
+      const travel = slidePsu(eject, now)
+      // Keep time during the short hold, independent of the random LED timer.
+      if (eject || travel > 0) schedule()
+      if (model.psu.position.z !== -0.56 * travel) {
+        model.psu.position.z = -0.56 * travel
+        sliding = true
+      }
       if (sliding) {
         model.syncParts()
         needsDraw = true
@@ -712,7 +724,8 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
 
       // Outline the hovered and the open unit: put their meshes on the mask
       // layer, so the mask picture shows just them.
-      const lit = `${hoveredRef.current}|${activeRef.current}`
+      const inspectPsu = rear && !!container.querySelector('.rack-psu:is(:hover, :focus-visible)')
+      const lit = `${hoveredRef.current}|${activeRef.current}|${inspectPsu}`
       if (lit !== lastLit) {
         lastLit = lit
         needsDraw = true
@@ -725,7 +738,8 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
           })
           if (on) anyOutlined = true
         }
-        cellMaterial.uniforms.useMask.value = anyOutlined ? 1 : 0
+        if (inspectPsu) model.psu.traverse(obj => obj.layers.enable(MASK_LAYER))
+        cellMaterial.uniforms.useMask.value = anyOutlined || inspectPsu ? 1 : 0
       }
 
       // Pause the status lights while reading a window.
@@ -803,16 +817,18 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
       }
 
       const facing = Math.cos(rack.rotation.y)
-      // Turn the print control into the serial sticker on the bottom drawer.
-      const rear = facing < -0.88
       if (rear !== wasRear) {
         wasRear = rear
         setRear(rear)
       }
       if (rear) {
-        const point = toScreen(plate, 0, 0, -DEPTH / 2)
-        container.style.setProperty('--plate-x', point.x + 'px')
-        container.style.setProperty('--plate-y', point.y + 'px')
+        // Project the supply into the same screen space as the front drawers.
+        const center = toScreen(model.psu, 0, 0, -0.05)
+        const edge = toScreen(model.psu, 0.235, 0.17, -0.05)
+        container.style.setProperty('--psu-x', center.x + 'px')
+        container.style.setProperty('--psu-y', center.y + 'px')
+        container.style.setProperty('--psu-width', 2 * Math.abs(edge.x - center.x) + 8 + 'px')
+        container.style.setProperty('--psu-height', 2 * Math.abs(edge.y - center.y) + 8 + 'px')
       }
       if (mobile) return
       if (navigation.current) {
@@ -937,7 +953,12 @@ export function RackScene({ options, mobile, activeId, reducedMotion, stage, hov
         ))}
       </nav>}
       {!activeId && stage !== 0 && (
-        <RackPrint rear={rear} capture={() => capture.current()} onOpenChange={open => {
+        <RackPrint rear={rear} wake={() => wake.current()} onUnlock={() => {
+          if (!reducedMotion) {
+            ejectUntil.current = performance.now() + 1450
+            wake.current()
+          }
+        }} capture={() => capture.current()} onOpenChange={open => {
           printing.current = open
           wake.current()
         }} />

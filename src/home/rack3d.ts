@@ -65,6 +65,7 @@ export function buildRack() {
   const faceMap = contactMap(false)
   const lidMap = contactMap(true)
   const face = new THREE.MeshLambertMaterial({ color: 0xadadad })
+  const psu = new THREE.Group()
   const units = new Map<string, THREE.Group>()
   const cases: THREE.Mesh[] = []
   const leds: THREE.Mesh[] = []
@@ -338,11 +339,32 @@ export function buildRack() {
           back(box(width, 0.022, 0.02, trim), center, i * 0.082, 0.048)
         }
       }
-      for (const dy of [-0.19, 0.19]) {
-        back(box(0.47, 0.34, 0.035, lid), -0.88, dy)
-        socket(-0.92, dy)
-        back(box(0.05, 0.05, 0.03, dark), -0.71, dy, 0.024)
+      back(box(0.47, 0.34, 0.035, lid), -0.88, 0.19)
+      socket(-0.92, 0.19)
+      back(box(0.05, 0.05, 0.03, dark), -0.71, 0.19, 0.024)
+
+      // The lower supply slides independently, along the server's local Z axis.
+      // Its origin is the centre of the face, so the hit area travels with it.
+      const bay = new THREE.Group()
+      bay.position.set(-0.88, -0.19, rear)
+      group.add(bay)
+      bay.add(psu)
+      const part = (mesh: THREE.Mesh, x: number, dy: number, z: number) => {
+        mesh.position.set(x, dy, z)
+        psu.add(mesh)
       }
+      part(box(0.46, 0.33, 0.82, side), 0, 0, 0.41)
+      part(box(0.47, 0.34, 0.035, steel), 0, 0, 0)
+      part(box(0.25, 0.21, 0.05, recess), -0.06, 0, -0.025)
+      for (const dx of [-0.055, 0, 0.055]) {
+        part(box(0.022, 0.062, 0.025, face), dx - 0.06, dx ? -0.02 : 0.03, -0.05)
+      }
+      // Folded pull handle, latch light and ventilation slots.
+      for (const sign of [-1, 1]) part(box(0.04, 0.04, 0.12, face), -0.19, sign * 0.12, -0.07)
+      part(box(0.04, 0.28, 0.04, face), -0.19, 0, -0.13)
+      part(box(0.085, 0.065, 0.05, ledMaterial), 0.15, 0.075, -0.03)
+      for (let i = 0; i < 5; i++) part(box(0.36, 0.025, 0.04, dark), 0, 0.165, 0.1 + i * 0.09)
+      batchParts(psu)
       vent(0.94, 3, 0.62)
     } else if (height === 1) {
       vent(-1.07, 9, 0.105)
@@ -457,5 +479,5 @@ export function buildRack() {
     }
     for (const bend of flex) bend()
   }
-  return { rack, units, cases, syncParts, leds, height: rackHeight, original, industrial, cables, cursor, shadows, disposeMaps }
+  return { rack, psu, units, cases, syncParts, leds, height: rackHeight, original, industrial, cables, cursor, shadows, disposeMaps }
 }

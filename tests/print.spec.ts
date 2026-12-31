@@ -16,6 +16,7 @@ test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] }, reducedMoti
 for (const phone of [false, true]) {
   test('print a rack on ' + (phone ? 'mobile' : 'desktop'), async ({ page }) => {
     if (phone) await page.setViewportSize({ width: 360, height: 740 })
+    await page.addInitScript(() => localStorage.setItem('rack-print-unlocked', 'yes'))
     await page.goto('/')
     const button = (name: string) => page.getByRole('button', { name })
     if (phone) {
@@ -26,6 +27,7 @@ for (const phone of [false, true]) {
     await button('Print rack').click()
     await expect(page.getByText(phone ? /HELLO-01 .* Edges/ : /HELLO-01 .* ASCII/)).toBeVisible()
     await button('Blueprint').click()
+    await expect(page.getByText('Blueprint / 1200 × 1500 px')).toBeVisible()
     await page.getByLabel('Caption').fill('Test print')
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
@@ -41,6 +43,31 @@ for (const phone of [false, true]) {
     }
     const png = await download('PNG')
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 1500])
+    await button('Thermal').click()
+    await expect(page.getByText('Thermal / 1200 × 1500 px')).toBeVisible()
+    const thermal = await download('PNG')
+    expect(thermal.equals(png)).toBe(false)
+    // Sample the barcode in the exported image, including both quiet zones.
+    const widths = await page.evaluate(async data => {
+      const image = new Image()
+      image.src = 'data:image/png;base64,' + data
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      const ctx = canvas.getContext('2d')!
+      ctx.drawImage(image, 0, -1370)
+      const row = ctx.getImageData(410, 0, 716, 1).data
+      const runs = [0]
+      for (let x = 0; x < row.length; x += 4) {
+        if (x && row[x] !== row[x - 4]) runs.push(0)
+        runs[runs.length - 1]++
+      }
+      return runs
+    }, thermal.toString('base64'))
+    expect(widths[0]).toBe(40)
+    expect(widths.at(-1)).toBe(40)
+    expect(widths.slice(1, -1)).toHaveLength(99)
+    expect(new Set(widths.slice(1, -1))).toEqual(new Set([4, 12]))
     const text = (await download('TXT')).toString()
     expect(text.split('\n').length).toBeGreaterThan(15)
     expect(text).toMatch(/[│|]/)
@@ -55,7 +82,7 @@ test.beforeEach(async ({ page, baseURL }) => {
     new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort())
 })
 
-test('the rear sticker ignores drags and prints the current angle from the keyboard', async ({ page }) => {
+test('the rear PSU ignores drags and prints the current angle from the keyboard', async ({ page }) => {
   // Leave the developer's clipboard alone.
   await page.addInitScript(() => {
     let copy = ''
@@ -71,16 +98,20 @@ test('the rear sticker ignores drags and prints the current angle from the keybo
   await right.press('Enter')
   await expect(page.getByText('[reset view]')).toBeVisible()
   await right.press('Enter')
-  const sticker = button('HELLO-01 rear label')
-  await expect(sticker).toBeVisible()
-  const { x, y } = (await sticker.boundingBox())!
+  const psu = button('HELLO-01 rear power supply')
+  await expect(psu).toBeVisible()
+  const { x, y } = (await psu.boundingBox())!
   await page.mouse.move(x + 10, y + 15)
   await page.mouse.down()
   await page.mouse.move(x + 40, y + 15)
   await page.mouse.up()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  await sticker.press('Enter')
+  await expect(button('Print rack')).toHaveCount(0)
+  await psu.press('Enter')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Print shop unlocked')
+  await psu.press('Enter')
   await expect(page.getByText('HELLO-01 / 180° / ASCII')).toBeVisible()
   await button('Copy art').click()
   await expect(page.getByRole('status')).toHaveText('Rack copied.')
@@ -92,21 +123,30 @@ test('the rear sticker ignores drags and prints the current angle from the keybo
   await button('Save TXT').click()
   expect(await readFile(await (await save).path(), 'utf8')).toBe(text)
   await button('Close').click()
-  await expect(sticker).toBeFocused()
+  await expect(psu).toBeFocused()
   await button('reset view').click()
-  await expect(sticker).toHaveCount(0)
+  await expect(psu).toHaveCount(0)
+  await button('Print rack').click()
+  await expect(page.getByText('HELLO-01 / 343° / ASCII')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await button('Rotate right').click()
+  await button('Print rack').click()
+  await expect(page.getByText(/HELLO-01 \/ (90|270)° \/ ASCII/)).toBeVisible()
 })
 
 test.describe('small touchscreen', () => {
   test.use({ viewport: { width: 320, height: 600 }, hasTouch: true })
 
-  test('tap the rear plate, close the shop and open a section', async ({ page }) => {
+  test('tap the rear PSU, close the shop and open a section', async ({ page }) => {
     await page.goto('/')
     const button = (name: string) => page.getByRole('button', { name })
     await button('Rotate left').tap()
     await expect(page.getByText('[reset view]')).toBeVisible()
     await button('Rotate left').tap()
-    await button('HELLO-01 rear label').tap()
+    await button('HELLO-01 rear power supply').tap()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await button('Print rack').tap()
     await expect(page.getByRole('dialog', { name: 'Rack print shop' })).toBeVisible()
     await button('Close').tap()
     await page.locator('.rack-index').getByRole('link', { name: 'Guestbook' }).tap()
@@ -114,7 +154,7 @@ test.describe('small touchscreen', () => {
   })
 })
 
-test('the animated rear label stays put during inspection and printing', async ({ page }) => {
+test('the rear PSU slides out and returns while the rack holds its angle', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.clock.install()
   await page.goto('/')
@@ -125,18 +165,29 @@ test('the animated rear label stays put during inspection and printing', async (
   await page.getByText('Experiment', { exact: true }).click()
   await button('Ultra').click()
   await button('Rotate right').dblclick()
-  const sticker = button('HELLO-01 rear label')
-  await sticker.waitFor()
+  const psu = button('HELLO-01 rear power supply')
+  await psu.waitFor()
   // Finish the turn, then cross both the 12s idle timeout and return tween.
   await page.clock.fastForward(1000)
-  await sticker.focus()
+  await psu.focus()
   const idle = async () => {
     await page.clock.fastForward(15000)
     await page.clock.fastForward(3000)
-    await expect(sticker).toBeFocused()
+    await expect(psu).toBeFocused()
   }
   await idle()
-  await sticker.press('Enter')
+  await expect(button('Print rack')).toHaveCount(0)
+  const seated = (await psu.boundingBox())!
+  await psu.press('Enter')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Print shop unlocked')
+  await page.clock.fastForward(50)
+  await page.clock.fastForward(650)
+  expect((await psu.boundingBox())!.width).toBeGreaterThan(seated.width)
+  await page.clock.fastForward(1500)
+  await page.clock.fastForward(500)
+  expect((await psu.boundingBox())!.width).toBeCloseTo(seated.width, 1)
+  await psu.press('Enter')
   await expect(page.getByText('HELLO-01 / 180° / ASCII')).toBeVisible()
   await page.clock.fastForward(15000)
   await page.keyboard.press('Escape')
